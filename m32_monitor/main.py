@@ -41,6 +41,10 @@ app=FastAPI(title="M32 Simulation",version="0.2.0",
 def home():
     return FileResponse(Path(__file__).parent/"web"/"index.html")
 
+@app.get("/favicon.svg", include_in_schema=False)
+def favicon():
+    return FileResponse(Path(__file__).parent/"web"/"favicon.svg", media_type="image/svg+xml")
+
 @app.get("/health")
 def health():
     return {"status":"ok"}
