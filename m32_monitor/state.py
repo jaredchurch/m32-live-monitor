@@ -1472,7 +1472,9 @@ class ConsoleState:
                     matrix["on"] if self._known(matrix_prefix + "mix/on") else True,
                     matrix["fader"] if self._known(matrix_prefix + "mix/fader") else 1.0,
                 )
-            rows.append({"id": source["id"], "name": source["label"], "cells": cells})
+            rows.append({"id": source["id"], "name": source["label"], "cells": cells,
+                         "dca_numbers": [n for n in range(1, 9) if source["dca_mask"] & (1 << (n - 1))],
+                         "dca_assignment_known": self.mode != "hardware" or self._known(source["prefix"] + "grp/dca")})
         return {"destinations": destinations, "sources": rows}
 
     def output_matrix(self):
@@ -1480,7 +1482,7 @@ class ConsoleState:
         destinations = [
             {"id": "main_st", "label": "Main L/R", "kind": "main"},
             {"id": "main_mono", "label": "Mono/C", "kind": "main"},
-        ] + [{"id": "bus_%02d" % n, "label": "Bus %02d" % n, "kind": "bus"} for n in range(1, 17)]
+        ] + [{"id": "bus_%02d" % n, "label": self.buses[n].get("name") or "Bus %02d" % n, "kind": "bus"} for n in range(1, 17)]
         rows = []
         sources = [("/ch/%02d/" % c.number, c) for c in self.channels.values()]
         sources += [("/auxin/%02d/" % c.number, c) for c in self.auxins.values()]
@@ -1548,6 +1550,8 @@ class ConsoleState:
                         self.buses[bus]["on"] if output_on_known else True,
                         self.buses[bus]["fader"] if output_fader_known else 1.0)
             rows.append({"number": channel.number, "name": channel.name,
+                          "dca_numbers": [n for n in range(1, 9) if channel.dca_mask & (1 << (n - 1))],
+                          "dca_assignment_known": self.mode != "hardware" or self._known(prefix + "grp/dca"),
                          "source": "FX RETURN" if prefix.startswith("/fxrtn/") else self.source_label(channel.source),
                          "strip_type": "fx_return" if prefix.startswith("/fxrtn/") else "aux" if prefix.startswith("/auxin/") else "channel",
                          "cells": cells})
