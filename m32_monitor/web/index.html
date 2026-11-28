@@ -93,6 +93,7 @@ td.osc-unhandled{color:#ffb2b2;background:#48282c}td.osc-system{color:#f4d28b;ba
 <nav class="tabs"><a class="tab" href="#matrix" data-panel="matrix">Output mute matrix</a><a class="tab" href="#channels-panel" data-panel="channels-panel">Channel strips</a><a class="tab" href="#routing-panel" data-panel="routing-panel">Routing map</a><a class="tab" href="#diagnostics-panel" data-panel="diagnostics-panel">Diagnostics</a><a class="tab" href="#simulator-panel" data-panel="simulator-panel">Simulator / OSC log</a><a class="tab" href="#catalogue-panel" data-panel="catalogue-panel">OSC catalogue</a></nav>
 <section id="matrix" class="panel active">
 <h2>Channel → output signal paths</h2>
+ <div class="catalogue-controls" style="margin:10px 0"><label>Show sources assigned to <select id="matrix-dca-filter"><option value="">All DCAs / unassigned</option></select></label><span class="muted">Filters both matrix tables. Hardware rows with unknown DCA assignments are excluded when a DCA is selected.</span></div>
 <div class="muted">A cell is green only when the channel has an enabled, non-zero path to that destination and no upstream mute is active. OPEN means the routing permits signal, not that audio is present. Matrix feeds are shown in the downstream Matrix view. Physical output patching is shown in the Routing map. Hover a cell for every detected reason.</div>
 <div id="matrix-summary" class="summary"></div><div id="group-state" class="group-state"></div>
 <div class="legend"><span><i class="dot" style="background:#286543"></i>Signal path available</span><span><i class="dot" style="background:#87434a"></i>Muted / switched off</span><span><i class="dot" style="background:#8a6b2d"></i>Fader at zero</span><span><i class="dot" style="background:#59636e"></i>CHECK / state not received</span></div>
@@ -181,8 +182,28 @@ const colours=['#59616b','#d66b6b','#64b77b','#d9bd5a','#5b9fd0','#bb78b5','#55b
 const reasonNames={source_muted:'Source strip muted',source_fader_zero:'Source fader at zero',matrix_source_state_unknown:'Matrix source state not received',matrix_source_groups_unknown:'Matrix source DCA/mute groups not received',matrix_send_switch_unknown:'Matrix send switch not received',matrix_send_level_unknown:'Matrix send level not received',matrix_output_mute_unknown:'Matrix output mute not received',matrix_output_fader_unknown:'Matrix output fader not received',channel_muted:'Channel mute',channel_fader_zero:'Channel fader at zero',channel_mute_unknown:'Channel mute state not received',channel_fader_unknown:'Channel fader state not received',mute_group_assignments_unknown:'Mute group assignments not received',dca_assignments_unknown:'DCA assignments not received',dca_mute_setting_unknown:'DCA Mutes preference not received',output_mute_group_assignments_unknown:'Output mute-group assignments not received',output_dca_assignments_unknown:'Output DCA assignments not received',hard_mute_setting_unknown:'Hard Mutes preference not received',send_tap_point_unknown:'Send tap point not received',send_switch_state_unknown:'Send switch state not received',send_level_state_unknown:'Send level not received',output_mute_state_unknown:'Output mute state not received',output_fader_state_unknown:'Output fader not received',main_send_state_unknown:'Main send state not received',main_mono_send_level_unknown:'Mono/C send level not received',send_off:'Send switched off',send_level_zero:'Send fader at zero',output_muted:'Destination muted',output_fader_zero:'Destination fader at zero'};
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function describeReason(reason){if(reasonNames[reason])return reasonNames[reason];let m=reason.match(/^dca_(\d+)_(muted|fader_zero)$/);if(m)return 'DCA '+m[1]+(m[2]==='muted'?' muted':' fader at zero');m=reason.match(/^(?:output_)?mute_group_(\d+)$/);if(m)return 'Mute group '+m[1]+' active';return reason;}
+let matrixDcaFilter='';
+function updateMatrixDcaOptions(dcas){
+ const select=document.querySelector('#matrix-dca-filter');
+ const options='<option value="">All DCAs / unassigned</option>'+(dcas||[]).map(d=>'<option value="'+d.number+'">'+esc(d.name||('DCA '+d.number))+'</option>').join('');
+ if(select.innerHTML!==options)select.innerHTML=options;
+ select.value=matrixDcaFilter;
+}
+function filterMatrixRows(rows){
+ if(!matrixDcaFilter)return rows;
+ const selected=Number(matrixDcaFilter);
+ return rows.filter(row=>row.dca_assignment_known!==false&&(row.dca_numbers||[]).includes(selected));
+}
+let latestOutputMatrix=null,latestMatrixInputs=null;
+document.querySelector('#matrix-dca-filter').addEventListener('change',event=>{
+ matrixDcaFilter=event.target.value;
+ if(latestOutputMatrix)renderMatrix(latestOutputMatrix);
+ if(latestMatrixInputs)renderMatrixInputs(latestMatrixInputs);
+});
 function renderMatrix(data){
- const rows=data.channels||[],dest=data.destinations||[];
+ latestOutputMatrix=data;
+ updateMatrixDcaOptions(data.dcas);
+ const allRows=data.channels||[],rows=filterMatrixRows(allRows),dest=data.destinations||[];
  let live=0,blocked=0,zero=0,unknown=0;
  const head='<thead><tr><th>Input channel</th>'+dest.map(d=>'<th>'+esc(d.label)+'</th>').join('')+'</tr></thead>';
  const body=rows.map(row=>'<tr><td><strong>'+({channel:'CH',aux:'AUX',fx_return:'FX RTN'}[row.strip_type]||'CH')+' '+String(row.number).padStart(2,'0')+' · '+esc(row.name)+'</strong><div class="muted">'+esc(row.source)+'</div></td>'+dest.map(d=>{
@@ -195,7 +216,7 @@ function renderMatrix(data){
   return '<td class="signal '+(isZero?'zero-cell':'muted-cell')+'" title="'+esc(labels.join('\n'))+'">'+esc(short)+'</td>';
  }).join('')+'</tr>').join('');
  document.querySelector('#matrix-table').innerHTML='<table>'+head+'<tbody>'+body+'</tbody></table>';
- document.querySelector('#matrix-summary').innerHTML='<span class="pill">'+rows.length+' visible channels</span><span class="pill">'+dest.length+' destinations</span><span class="pill">'+live+' open paths</span><span class="pill">'+blocked+' switched/muted paths</span><span class="pill">'+zero+' zero-fader paths</span><span class="pill">'+unknown+' awaiting state</span>';
+ document.querySelector('#matrix-summary').innerHTML='<span class="pill">'+rows.length+' / '+allRows.length+' visible channels</span><span class="pill">'+dest.length+' destinations</span><span class="pill">'+live+' open paths</span><span class="pill">'+blocked+' switched/muted paths</span><span class="pill">'+zero+' zero-fader paths</span><span class="pill">'+unknown+' awaiting state</span>';
  const dcas=(data.dcas||[]).map(d=>'<span class="'+(!d.on?'active':'')+'">'+esc(d.name)+': '+(d.on?'ON':'MUTED')+' · '+Math.round(d.fader*100)+'%</span>');
  dcas.push('<span>DCA Mutes: '+(data.dca_mutes_enabled===true?'ENABLED':data.dca_mutes_enabled===false?'DISABLED':'UNKNOWN')+'</span>');
  dcas.push('<span>Hard Mutes: '+(data.hard_mutes_enabled===true?'ENABLED':data.hard_mutes_enabled===false?'DISABLED':'UNKNOWN')+'</span>');
@@ -203,7 +224,8 @@ function renderMatrix(data){
  document.querySelector('#group-state').innerHTML=dcas.concat(groups).join('');
 }
 function renderMatrixInputs(data){
- const rows=data.sources||[],dest=data.destinations||[];
+ latestMatrixInputs=data;
+ const allRows=data.sources||[],rows=filterMatrixRows(allRows),dest=data.destinations||[];
  let live=0,blocked=0,zero=0,unknown=0;
  const head='<thead><tr><th>Matrix source</th>'+dest.map(d=>'<th>'+esc(d.label)+'</th>').join('')+'</tr></thead>';
  const body=rows.map(row=>'<tr><td><strong>'+esc(row.name)+'</strong></td>'+dest.map(d=>{
@@ -215,7 +237,7 @@ function renderMatrixInputs(data){
   return '<td class="signal '+(isZero?'zero-cell':'muted-cell')+'" title="'+esc(labels.join('\\n'))+'">'+esc(short)+(labels.length>1?' +'+(labels.length-1):'')+'</td>';
  }).join('')+'</tr>').join('');
  document.querySelector('#matrix-input-table').innerHTML='<table>'+head+'<tbody>'+body+'</tbody></table>';
- document.querySelector('#matrix-input-summary').innerHTML='<span class="pill">'+rows.length+' Matrix sources</span><span class="pill">'+dest.length+' Matrix outputs</span><span class="pill">'+live+' open paths</span><span class="pill">'+blocked+' blocked paths</span><span class="pill">'+zero+' zero-fader paths</span><span class="pill">'+unknown+' awaiting state</span>';
+ document.querySelector('#matrix-input-summary').innerHTML='<span class="pill">'+rows.length+' / '+allRows.length+' Matrix sources</span><span class="pill">'+dest.length+' Matrix outputs</span><span class="pill">'+live+' open paths</span><span class="pill">'+blocked+' blocked paths</span><span class="pill">'+zero+' zero-fader paths</span><span class="pill">'+unknown+' awaiting state</span>';
 }
 
 function renderMeters(data){
