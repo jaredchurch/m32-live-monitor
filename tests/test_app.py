@@ -285,6 +285,7 @@ def test_restart_endpoint_schedules_process_restart(monkeypatch, client):
     assert response.status_code == 202
     assert response.json()["status"] == "restarting"
     assert len(scheduled) == 1
+    scheduled[0].close()
 
 
 def test_restart_button_is_present_and_confirms_action(client):
