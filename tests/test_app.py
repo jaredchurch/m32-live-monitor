@@ -149,3 +149,12 @@ def test_simulator_log_export_can_return_all_retained_events(client):
     assert data["event_count"] == 2105
     assert data["retained_events"] == 2105
     assert len(data["events"]) == 2105
+
+
+def test_favicon_is_served_and_linked(client):
+    page = client.get("/")
+    assert '<link rel="icon" type="image/svg+xml" href="/favicon.svg">' in page.text
+    icon = client.get("/favicon.svg")
+    assert icon.status_code == 200
+    assert icon.headers["content-type"].startswith("image/svg+xml")
+    assert "<svg" in icon.text
