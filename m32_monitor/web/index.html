@@ -126,6 +126,7 @@ td.osc-unhandled{color:#ffb2b2;background:#48282c}td.osc-system{color:#f4d28b;ba
   <label>Console UDP port <input id="m32-port-input" type="number" min="1" max="65535" value="10023"></label>
   <label>Monitor listen UDP port <input id="osc-port-input" type="number" min="1" max="65535" value="10024"></label>
   <button id="m32-host-save" type="button">Save configuration</button>
+  <button id="m32-restart" type="button" class="secondary">Restart monitor</button>
   <span id="m32-host-feedback" class="muted" role="status"></span>
  </div>
  <div class="muted" style="margin-top:8px">Mode and listen-port changes are saved for the next restart. A console address change takes effect immediately when already in hardware mode. Hardware mode remains read-only.</div>
@@ -253,6 +254,24 @@ document.querySelector('#m32-host-save').addEventListener('click',async()=>{
   await loadDashboardConfig();await refresh();
  }catch(error){feedback.textContent=error.message;}
  finally{button.disabled=false;}
+});
+document.querySelector('#m32-restart').addEventListener('click',async()=>{
+ const button=document.querySelector('#m32-restart'),feedback=document.querySelector('#m32-host-feedback');
+ if(!confirm('Restart the monitor now? The dashboard connection will briefly be interrupted.'))return;
+ button.disabled=true;feedback.textContent='Requesting restart…';
+ try{
+  const response=await fetch('/api/restart',{method:'POST'});
+  const data=await response.json();if(!response.ok)throw new Error(data.detail||'Unable to restart monitor');
+  feedback.textContent=data.message||'Monitor is restarting…';
+  const started=Date.now();
+  const check=setInterval(async()=>{
+   try{
+    const health=await fetch('/health',{cache:'no-store'});
+    if(health.ok){clearInterval(check);feedback.textContent='Monitor restarted.';button.disabled=false;await loadDashboardConfig();await refresh();}
+   }catch(error){}
+   if(Date.now()-started>30000){clearInterval(check);feedback.textContent='Restart requested, but the monitor has not reconnected yet. Refresh the page when it is available.';button.disabled=false;}
+  },1000);
+ }catch(error){feedback.textContent=error.message;button.disabled=false;}
 });
 loadDashboardConfig();
 let oscCatalogue=null;
