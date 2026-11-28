@@ -174,20 +174,19 @@ def test_channel_strip_api_exposes_dca_assignment_and_known_state(client):
     ]
 
 
-def test_channel_strip_api_marks_hardware_dca_assignment_unknown():
-    from m32_monitor.main import channels, settings, state
-    original_mode = settings.mode
-    original_received = set(state.received)
+def test_channel_strip_api_marks_hardware_dca_assignment_unknown(monkeypatch):
+    from types import SimpleNamespace
+    import m32_monitor.main as main
+    original_received = set(main.state.received)
+    monkeypatch.setattr(main, "settings", SimpleNamespace(mode="hardware"))
     try:
-        settings.mode = "hardware"
-        state.received.discard("/ch/01/grp/dca")
-        channel = next(item for item in channels()
+        main.state.received.discard("/ch/01/grp/dca")
+        channel = next(item for item in main.channels()
                        if item["stripType"] == "channel" and item["number"] == 1)
         assert channel["dcaAssignmentKnown"] is False
     finally:
-        settings.mode = original_mode
-        state.received.clear()
-        state.received.update(original_received)
+        main.state.received.clear()
+        main.state.received.update(original_received)
 
 
 def test_dca_endpoint_lists_masters_and_assigned_strips(client):
