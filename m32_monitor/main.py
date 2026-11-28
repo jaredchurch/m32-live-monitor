@@ -2,6 +2,7 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 from fastapi import FastAPI, HTTPException
+import socket
 from fastapi.responses import FileResponse
 from m32_monitor.config import get_settings
 from m32_monitor.hardware import HardwareMonitor
@@ -48,7 +49,7 @@ def health():
 def status():
     online=state.online
     return {"application":"M32 Simulation","mode":state.mode,
-            "m32_host":settings.m32_host if settings.mode=="hardware" else None,
+            "m32_host":runtime.host if settings.mode=="hardware" and isinstance(runtime, HardwareMonitor) else None,
             "m32_port":settings.m32_port,"osc_listen_port":settings.osc_listen_port,
             "connection":"connected" if online else "waiting for console",
             "online":online,"read_only":settings.mode=="hardware"}
@@ -155,6 +156,30 @@ def matrix_inputs():
 def routing_map():
     """Return patchbay, FX and monitor routing assignments with freshness markers."""
     return state.routing.snapshot()
+
+
+@app.post("/api/hardware/host")
+def set_hardware_host(host: str):
+    """Change the physical console destination without restarting the monitor."""
+    if settings.mode != "hardware" or not isinstance(runtime, HardwareMonitor):
+        raise HTTPException(status_code=409, detail="Console address can only be changed in hardware mode")
+    selected = host.strip()
+    if not selected or len(selected) > 253 or any(ch.isspace() for ch in selected) or "://" in selected or "/" in selected:
+        raise HTTPException(status_code=400, detail="Enter an IP address or DNS hostname, not a URL")
+    try:
+        socket.getaddrinfo(selected, settings.m32_port, type=socket.SOCK_DGRAM)
+    except OSError as exc:
+        raise HTTPException(status_code=400, detail="Host could not be resolved: %s" % exc) from exc
+    runtime.host = selected
+    runtime.diagnostics.console_host = selected
+    runtime.diagnostics.expected.clear()
+    runtime.diagnostics.cycle_received.clear()
+    runtime.diagnostics.last_received.clear()
+    runtime.diagnostics.last_cycle_at = None
+    runtime.diagnostics.cycle_started_at = None
+    runtime.state.online = False
+    runtime.state.last_seen = None
+    return {"m32_host": selected, "message": "Console target updated; a fresh enquiry cycle is starting."}
 
 
 @app.get("/api/diagnostics")
