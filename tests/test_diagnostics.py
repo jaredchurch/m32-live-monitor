@@ -36,6 +36,9 @@ def test_diagnostics_returns_all_missing_addresses_for_client_side_filtering():
 
     snapshot = diag.snapshot()
 
-    assert snapshot["missing_count"] == len(addresses)
-    assert len(snapshot["missing"]) == len(addresses)
+    # /ch/01/eq/1/f appears in both the per-channel sample and the full
+    # band-field list; diagnostics correctly de-duplicates expected OSC paths.
+    unique_addresses = set(addresses)
+    assert snapshot["missing_count"] == len(unique_addresses)
+    assert len(snapshot["missing"]) == len(unique_addresses)
     assert "/ch/01/eq/1/type" in snapshot["missing"]
