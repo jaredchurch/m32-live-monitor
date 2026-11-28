@@ -23,3 +23,19 @@ def test_diagnostics_retains_bounded_recent_events_and_counters():
     assert snapshot["counters"]["invalid_responses"] == 105
     assert len(snapshot["events"]) == 50
     assert snapshot["last_error"]["detail"] == 104
+
+
+def test_diagnostics_returns_all_missing_addresses_for_client_side_filtering():
+    diag = OscDiagnostics("192.0.2.10")
+    addresses = ["/ch/%02d/eq/1/f" % channel for channel in range(1, 33)]
+    addresses += ["/ch/01/eq/%d/%s" % (band, field)
+                  for band in range(1, 5) for field in ("type", "f", "g", "q")]
+    addresses += ["/auxin/%02d/eq/1/f" % channel for channel in range(1, 9)]
+    diag.begin_cycle(addresses)
+    diag.last_cycle_at = diag.cycle_started_at + 1
+
+    snapshot = diag.snapshot()
+
+    assert snapshot["missing_count"] == len(addresses)
+    assert len(snapshot["missing"]) == len(addresses)
+    assert "/ch/01/eq/1/type" in snapshot["missing"]
