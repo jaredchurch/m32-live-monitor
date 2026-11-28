@@ -1,5 +1,8 @@
 """FastAPI application and runtime lifecycle."""
 from contextlib import asynccontextmanager
+import asyncio
+import os
+import sys
 from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
@@ -127,6 +130,24 @@ def update_dashboard_config(config: DashboardConfig):
         ),
     }
 
+
+async def _restart_process():
+    """Re-exec the local Uvicorn process so persisted dashboard settings take effect."""
+    await asyncio.sleep(1.0)  # Allow the HTTP response to reach the browser.
+    command = [
+        sys.executable, "-m", "uvicorn", "m32_monitor.main:app",
+        "--host", os.getenv("WEB_HOST", "127.0.0.1"),
+        "--port", os.getenv("WEB_PORT", "8000"),
+    ]
+    os.execv(sys.executable, command)
+
+
+@app.post("/api/restart", status_code=202)
+def restart_monitor():
+    """Restart the local Uvicorn process using the saved dashboard configuration."""
+    asyncio.create_task(_restart_process())
+    return {"status": "restarting",
+            "message": "Monitor is restarting. The dashboard will reconnect shortly."}
 
 @app.get("/api/status")
 def status():
