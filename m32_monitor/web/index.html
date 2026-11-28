@@ -118,10 +118,17 @@ td.osc-unhandled{color:#ffb2b2;background:#48282c}td.osc-system{color:#f4d28b;ba
 <section id="diagnostics-panel" class="panel">
 <h2>OSC diagnostics</h2>
 <div class="muted">Transport and protocol health. Missing responses are distinct from malformed or unsupported responses; firmware differences are not automatically treated as console failures.</div>
-<div id="hardware-target" class="sim-controls" hidden>
- <label>Physical M32 IP / hostname <input id="m32-host-input" placeholder="192.168.1.100" autocomplete="off"></label>
- <button id="m32-host-save" type="button">Save console address</button>
- <span id="m32-host-feedback" class="muted" role="status"></span>
+<div class="detail-section" style="margin:14px 0">
+ <h3>Connection configuration</h3>
+ <div class="sim-controls" style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
+  <label>Operating mode <select id="config-mode"><option value="simulator">Simulator</option><option value="hardware">Physical M32 (read-only)</option></select></label>
+  <label>Physical M32 IP / hostname <input id="m32-host-input" placeholder="192.168.1.100" autocomplete="off"></label>
+  <label>Console UDP port <input id="m32-port-input" type="number" min="1" max="65535" value="10023"></label>
+  <label>Monitor listen UDP port <input id="osc-port-input" type="number" min="1" max="65535" value="10024"></label>
+  <button id="m32-host-save" type="button">Save configuration</button>
+  <span id="m32-host-feedback" class="muted" role="status"></span>
+ </div>
+ <div class="muted" style="margin-top:8px">Mode and listen-port changes are saved for the next restart. A console address change takes effect immediately when already in hardware mode. Hardware mode remains read-only.</div>
 </div>
 <div id="diagnostic-summary" class="summary"><div class="empty">Waiting for diagnostics…</div></div>
 <h3>Missing and stale parameters</h3><div id="diagnostic-coverage" class="matrix-wrap"></div>
@@ -210,12 +217,6 @@ function renderMeters(data){
 }
 
 function renderDiagnostics(data){
-  const target=document.querySelector('#hardware-target');
-  target.hidden=!data.available;
-  if(data.available){
-   const input=document.querySelector('#m32-host-input');
-   if(document.activeElement!==input)input.value=data.console_host||'';
-  }
  const summary=document.querySelector('#diagnostic-summary');
  if(!data.available){summary.innerHTML='<span class="pill">'+esc(data.mode||'simulator')+'</span><span class="pill">Hardware diagnostics are enabled in hardware mode</span>';document.querySelector('#diagnostic-coverage').innerHTML='';document.querySelector('#diagnostic-events').innerHTML='';return;}
  const c=data.counters||{};
@@ -227,16 +228,33 @@ function renderDiagnostics(data){
 }
 
 
-document.querySelector('#m32-host-save').addEventListener('click',async()=>{
- const input=document.querySelector('#m32-host-input'),feedback=document.querySelector('#m32-host-feedback');
- const button=document.querySelector('#m32-host-save');button.disabled=true;feedback.textContent='Updating…';
+async function loadDashboardConfig(){
  try{
-  const response=await fetch('/api/hardware/host?host='+encodeURIComponent(input.value),{method:'POST'});
-  const data=await response.json();if(!response.ok)throw new Error(data.detail||'Unable to update console address');
-  feedback.textContent=data.message||'Console address updated';await refresh();
+  const data=await fetch('/api/config').then(r=>r.json());
+  document.querySelector('#config-mode').value=data.mode;
+  document.querySelector('#m32-host-input').value=data.m32_host||'';
+  document.querySelector('#m32-port-input').value=data.m32_port||10023;
+  document.querySelector('#osc-port-input').value=data.osc_listen_port||10024;
+ }catch(error){document.querySelector('#m32-host-feedback').textContent='Unable to load configuration: '+error.message;}
+}
+document.querySelector('#m32-host-save').addEventListener('click',async()=>{
+ const feedback=document.querySelector('#m32-host-feedback'),button=document.querySelector('#m32-host-save');
+ button.disabled=true;feedback.textContent='Saving…';
+ try{
+  const payload={
+   mode:document.querySelector('#config-mode').value,
+   m32_host:document.querySelector('#m32-host-input').value,
+   m32_port:Number(document.querySelector('#m32-port-input').value),
+   osc_listen_port:Number(document.querySelector('#osc-port-input').value)
+  };
+  const response=await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const data=await response.json();if(!response.ok)throw new Error(data.detail||'Unable to save configuration');
+  feedback.textContent=data.message||'Configuration saved';
+  await loadDashboardConfig();await refresh();
  }catch(error){feedback.textContent=error.message;}
  finally{button.disabled=false;}
 });
+loadDashboardConfig();
 let oscCatalogue=null;
 async function loadOscCatalogue(){
  const root=document.querySelector('#catalogue-categories');
