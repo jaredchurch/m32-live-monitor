@@ -2,9 +2,10 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
 import socket
 from fastapi.responses import FileResponse
-from m32_monitor.config import get_settings
+from m32_monitor.config import get_settings, read_ui_config, save_ui_config
 from m32_monitor.hardware import HardwareMonitor
 from m32_monitor.simulator import Simulator
 from m32_monitor.state import ConsoleState
@@ -48,6 +49,84 @@ def favicon():
 @app.get("/health")
 def health():
     return {"status":"ok"}
+
+
+
+class DashboardConfig(BaseModel):
+    mode: str
+    m32_host: str
+    m32_port: int = Field(ge=1, le=65535)
+    osc_listen_port: int = Field(ge=1, le=65535)
+
+
+@app.get("/api/config")
+def dashboard_config():
+    """Return persisted dashboard configuration and active runtime settings."""
+    desired = {
+        "mode": settings.mode,
+        "m32_host": settings.m32_host,
+        "m32_port": settings.m32_port,
+        "osc_listen_port": settings.osc_listen_port,
+    }
+    desired.update({key: value for key, value in read_ui_config().items()
+                    if key in desired})
+    return {
+        **desired,
+        "active_mode": state.mode,
+        "restart_required": desired["mode"] != state.mode
+            or desired["m32_port"] != settings.m32_port
+            or desired["osc_listen_port"] != settings.osc_listen_port,
+    }
+
+
+@app.post("/api/config")
+def update_dashboard_config(config: DashboardConfig):
+    """Persist dashboard settings and apply an active hardware target change."""
+    mode = config.mode.strip().lower()
+    if mode not in {"simulator", "hardware"}:
+        raise HTTPException(status_code=400, detail="Mode must be simulator or hardware")
+    host = config.m32_host.strip()
+    if not host or len(host) > 253 or any(ch.isspace() for ch in host) or "://" in host or "/" in host:
+        raise HTTPException(status_code=400, detail="Enter an IP address or DNS hostname, not a URL")
+    try:
+        socket.getaddrinfo(host, config.m32_port, type=socket.SOCK_DGRAM)
+    except OSError as exc:
+        raise HTTPException(status_code=400, detail="Console host could not be resolved: %s" % exc) from exc
+
+    selected = {
+        "mode": mode,
+        "m32_host": host,
+        "m32_port": config.m32_port,
+        "osc_listen_port": config.osc_listen_port,
+    }
+    try:
+        save_ui_config(selected)
+    except OSError as exc:
+        raise HTTPException(status_code=500, detail="Unable to save configuration: %s" % exc) from exc
+
+    restart_required = (mode != state.mode or config.m32_port != settings.m32_port
+                        or config.osc_listen_port != settings.osc_listen_port)
+    if mode == "hardware" and isinstance(runtime, HardwareMonitor):
+        runtime.host = host
+        runtime.port = config.m32_port
+        runtime.diagnostics.console_host = host
+        runtime.diagnostics.expected.clear()
+        runtime.diagnostics.cycle_received.clear()
+        runtime.diagnostics.last_received.clear()
+        runtime.diagnostics.last_cycle_at = None
+        runtime.diagnostics.cycle_started_at = None
+        runtime.state.last_seen = None
+        if config.m32_port != settings.m32_port:
+            restart_required = True
+    return {
+        **selected,
+        "restart_required": restart_required,
+        "message": (
+            "Configuration saved. Restart the monitor to apply the mode or listener changes."
+            if restart_required else "Configuration saved and console target updated."
+        ),
+    }
+
 
 @app.get("/api/status")
 def status():
