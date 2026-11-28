@@ -271,3 +271,34 @@ def test_mono_c_send_level_at_zero_is_distinguished():
     state.update("/ch/01/mix/mlevel", 0.0)
     cell = next(row for row in state.output_matrix()["channels"] if row["number"] == 1)["cells"]["main_mono"]
     assert "send_level_zero" in cell["reasons"]
+
+
+def test_output_matrix_uses_bus_names_and_exposes_dca_filter_membership():
+    state = ConsoleState()
+    state.update("/bus/01/config/name", "Drum Monitors")
+    state.update("/ch/01/grp/dca", 4)
+    state.update("/ch/01/mix/01/level", 0.6)
+    state.update("/bus/01/grp/dca", 2)
+
+    matrix = state.output_matrix()
+    bus = next(item for item in matrix["destinations"] if item["id"] == "bus_01")
+    channel = next(item for item in matrix["channels"] if item["number"] == 1)
+
+    assert bus["label"] == "Drum Monitors"
+    assert channel["dca_numbers"] == [3]
+    assert channel["dca_assignment_known"] is True
+
+
+def test_matrix_input_rows_include_bus_and_main_dca_membership():
+    state = ConsoleState()
+    state.update("/bus/01/config/name", "Drum Monitors")
+    state.update("/bus/01/grp/dca", 8)
+    state.update("/main/st/grp/dca", 2)
+
+    sources = state.matrix_input_matrix()["sources"]
+    bus = next(item for item in sources if item["id"] == "bus_01")
+    main = next(item for item in sources if item["id"] == "main_st")
+
+    assert bus["name"] == "Drum Monitors"
+    assert bus["dca_numbers"] == [4]
+    assert main["dca_numbers"] == [2]
