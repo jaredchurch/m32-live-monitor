@@ -275,3 +275,20 @@ def test_dca_cards_and_detail_navigation_are_present(client):
     assert "function renderDcas(data)" in page
     assert "function loadDcaDetail(number)" in page
     assert "location.hash='dca/'+number" in page
+
+
+def test_restart_endpoint_schedules_process_restart(monkeypatch, client):
+    import m32_monitor.main as main_module
+    scheduled = []
+    monkeypatch.setattr(main_module.asyncio, "create_task", lambda task: scheduled.append(task))
+    response = client.post("/api/restart")
+    assert response.status_code == 202
+    assert response.json()["status"] == "restarting"
+    assert len(scheduled) == 1
+
+
+def test_restart_button_is_present_and_confirms_action(client):
+    page = client.get("/").text
+    assert 'id="m32-restart"' in page
+    assert "Restart the monitor now?" in page
+    assert "fetch('/api/restart'" in page
