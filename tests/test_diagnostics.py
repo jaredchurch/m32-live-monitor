@@ -78,3 +78,23 @@ def test_diagnostics_keeps_last_five_values_per_osc_address(monkeypatch):
     assert [entry["value"] for entry in history["/ch/01/eq/1/f"]] == [6, 5, 4, 3, 2]
     assert history["/ch/01/eq/1/f"][0]["time"] == 1_006.0
     assert [entry["value"] for entry in history["/ch/01/eq/1/g"]] == [-2.5]
+
+
+def test_diagnostics_reports_countdown_to_next_sync(monkeypatch):
+    import m32_monitor.diagnostics as diagnostics_module
+
+    now = [1_000.0]
+    monkeypatch.setattr(diagnostics_module.time, "time", lambda: now[0])
+    diag = OscDiagnostics("192.0.2.10")
+
+    assert diag.snapshot()["next_sync_in_seconds"] is None
+    diag.last_cycle_at = now[0]
+    assert diag.snapshot()["next_sync_in_seconds"] == 30
+
+    now[0] += 12.4
+    snapshot = diag.snapshot()
+    assert snapshot["sync_interval_seconds"] == 30
+    assert snapshot["next_sync_in_seconds"] == 17.6
+
+    now[0] += 20
+    assert diag.snapshot()["next_sync_in_seconds"] == 0
