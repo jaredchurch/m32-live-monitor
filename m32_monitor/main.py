@@ -73,6 +73,13 @@ def channels():
             masks.append(channel.get("linkedDcaMask", 0))
         assigned = sorted({n for mask in masks for n in range(1, 9) if mask & (1 << (n - 1))})
         channel["dcaNumbers"] = assigned
+        channel["dcaAssignmentKnown"] = (settings.mode == "simulator" or
+                                         state._known(prefix + "grp/dca"))
+        if channel.get("stereoLinked"):
+            linked_prefix = "/%s/%02d/" % (family, channel["linkedNumber"])
+            channel["dcaAssignmentKnown"] = (channel["dcaAssignmentKnown"] and
+                                             (settings.mode == "simulator" or
+                                              state._known(linked_prefix + "grp/dca")))
         channel["dcaLabels"] = [{"number": n, "name": state.dcas[n]["name"],
                                   "muted": state.dca_mutes_enabled is True and not state.dcas[n]["on"],
                                   "fader": state.dcas[n]["fader"]} for n in assigned]
@@ -97,6 +104,8 @@ def channels():
             "offReason": "STRIP OFF" if bus["colour"] == 0 else "",
             "sourceLabel": "BUS MASTER", "muted": not bus["on"],
             "dcaNumbers": assigned,
+            "dcaAssignmentKnown": (settings.mode == "simulator" or
+                                   state._known(prefix + "grp/dca")),
             "dcaLabels": [{"number": n, "name": state.dcas[n]["name"],
                            "muted": state.dca_mutes_enabled is True and not state.dcas[n]["on"],
                            "fader": state.dcas[n]["fader"]} for n in assigned],
