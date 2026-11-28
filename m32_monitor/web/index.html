@@ -99,6 +99,11 @@ td.osc-unhandled{color:#ffb2b2;background:#48282c}td.osc-system{color:#f4d28b;ba
 <section id="diagnostics-panel" class="panel">
 <h2>OSC diagnostics</h2>
 <div class="muted">Transport and protocol health. Missing responses are distinct from malformed or unsupported responses; firmware differences are not automatically treated as console failures.</div>
+<div id="hardware-target" class="sim-controls" hidden>
+ <label>Physical M32 IP / hostname <input id="m32-host-input" placeholder="192.168.1.100" autocomplete="off"></label>
+ <button id="m32-host-save" type="button">Save console address</button>
+ <span id="m32-host-feedback" class="muted" role="status"></span>
+</div>
 <div id="diagnostic-summary" class="summary"><div class="empty">Waiting for diagnostics…</div></div>
 <h3>Missing and stale parameters</h3><div id="diagnostic-coverage" class="matrix-wrap"></div>
 <h3 style="margin-top:20px">Recent diagnostic events</h3><div id="diagnostic-events" class="matrix-wrap"></div>
@@ -185,6 +190,12 @@ function renderMeters(data){
 }
 
 function renderDiagnostics(data){
+  const target=document.querySelector('#hardware-target');
+  target.hidden=!data.available;
+  if(data.available){
+   const input=document.querySelector('#m32-host-input');
+   if(document.activeElement!==input)input.value=data.console_host||'';
+  }
  const summary=document.querySelector('#diagnostic-summary');
  if(!data.available){summary.innerHTML='<span class="pill">'+esc(data.mode||'simulator')+'</span><span class="pill">Hardware diagnostics are enabled in hardware mode</span>';document.querySelector('#diagnostic-coverage').innerHTML='';document.querySelector('#diagnostic-events').innerHTML='';return;}
  const c=data.counters||{};
@@ -196,6 +207,16 @@ function renderDiagnostics(data){
 }
 
 
+document.querySelector('#m32-host-save').addEventListener('click',async()=>{
+ const input=document.querySelector('#m32-host-input'),feedback=document.querySelector('#m32-host-feedback');
+ const button=document.querySelector('#m32-host-save');button.disabled=true;feedback.textContent='Updating…';
+ try{
+  const response=await fetch('/api/hardware/host?host='+encodeURIComponent(input.value),{method:'POST'});
+  const data=await response.json();if(!response.ok)throw new Error(data.detail||'Unable to update console address');
+  feedback.textContent=data.message||'Console address updated';await refresh();
+ }catch(error){feedback.textContent=error.message;}
+ finally{button.disabled=false;}
+});
 let oscCatalogue=null;
 async function loadOscCatalogue(){
  const root=document.querySelector('#catalogue-categories');
