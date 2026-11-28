@@ -24,6 +24,39 @@ def test_home_page_loads(client):
     assert "Cutoff frequency" in response.text
 
 
+def test_dashboard_config_is_available_in_simulator_mode(client):
+    response = client.get("/api/config")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["active_mode"] == "simulator"
+    assert data["mode"] == "simulator"
+    assert data["m32_port"] == 10023
+    assert data["osc_listen_port"] == 10024
+
+
+def test_dashboard_config_can_be_saved(monkeypatch, client, tmp_path):
+    import m32_monitor.config as config_module
+    monkeypatch.setattr(config_module, "CONFIG_PATH", tmp_path / "dashboard.json")
+    monkeypatch.setattr("m32_monitor.main.socket.getaddrinfo", lambda *args, **kwargs: [])
+    response = client.post("/api/config", json={
+        "mode": "hardware", "m32_host": "m32.local",
+        "m32_port": 10023, "osc_listen_port": 10024
+    })
+    assert response.status_code == 200
+    assert response.json()["restart_required"] is True
+    saved = config_module.read_ui_config()
+    assert saved["mode"] == "hardware"
+    assert saved["m32_host"] == "m32.local"
+
+
+def test_dashboard_config_rejects_invalid_mode(client):
+    response = client.post("/api/config", json={
+        "mode": "invalid", "m32_host": "192.168.1.50",
+        "m32_port": 10023, "osc_listen_port": 10024
+    })
+    assert response.status_code == 400
+
+
 def test_hardware_target_endpoint_rejects_simulator_mode(client):
     response = client.post("/api/hardware/host?host=192.168.1.50")
     assert response.status_code == 409
@@ -33,6 +66,9 @@ def test_hardware_target_form_is_present(client):
     page = client.get("/").text
     assert 'id="m32-host-input"' in page
     assert 'id="m32-host-save"' in page
+    assert 'id="config-mode"' in page
+    assert 'id="m32-port-input"' in page
+    assert 'id="osc-port-input"' in page
 
 
 def test_status_reports_simulator(client):
