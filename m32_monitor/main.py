@@ -133,7 +133,8 @@ def status():
     online=state.online
     return {"application":"M32 Simulation","mode":state.mode,
             "m32_host":runtime.host if settings.mode=="hardware" and isinstance(runtime, HardwareMonitor) else None,
-            "m32_port":runtime.port if isinstance(runtime, HardwareMonitor) else settings.m32_port,\n            "osc_listen_port":settings.osc_listen_port,
+            "m32_port":runtime.port if isinstance(runtime, HardwareMonitor) else settings.m32_port,
+            "osc_listen_port":settings.osc_listen_port,
             "connection":"connected" if online else "waiting for console",
             "online":online,"read_only":settings.mode=="hardware"}
 
