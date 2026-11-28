@@ -123,6 +123,60 @@ def channels():
     return result
 
 
+@app.get("/api/dcas")
+def dcas():
+    """Return DCA masters and every strip assigned to each one."""
+    members_by_dca = {number: [] for number in state.dcas}
+    assignment_known = {number: True for number in state.dcas}
+
+    def add_member(mask, family, number, name, address):
+        known = settings.mode == "simulator" or state._known(address)
+        for dca_number in range(1, 9):
+            if int(mask or 0) & (1 << (dca_number - 1)):
+                members_by_dca[dca_number].append({
+                    "family": family, "number": number, "name": name,
+                    "assignmentKnown": known
+                })
+            if not known:
+                assignment_known[dca_number] = False
+
+    for family, collection, prefix, label in (
+        ("ch", state.channels, "ch", "CH"),
+        ("auxin", state.auxins, "auxin", "AUX"),
+        ("fxrtn", state.fx_returns, "fxrtn", "FX RTN"),
+    ):
+        for number, strip in collection.items():
+            add_member(strip.dca_mask, label, number, strip.name,
+                       "/%s/%02d/grp/dca" % (prefix, number))
+    for number, strip in state.buses.items():
+        add_member(strip["dca_mask"], "BUS", number, strip["name"],
+                   "/bus/%02d/grp/dca" % number)
+    for number, strip in state.matrices.items():
+        add_member(strip["dca_mask"], "MATRIX", number, strip["name"],
+                   "/mtx/%02d/grp/dca" % number)
+    for key, label, name, address in (
+        ("main_st", "MAIN", "Main L/R", "/main/st/grp/dca"),
+        ("main_mono", "MAIN", "Mono/C", "/main/m/grp/dca"),
+    ):
+        add_member(state.outputs[key]["dca_mask"], label, key, name, address)
+
+    result = []
+    for number, dca in state.dcas.items():
+        prefix = "/dca/%d/" % number
+        result.append({
+            **dca,
+            "known": {
+                field: settings.mode == "simulator" or prefix + path in state.received
+                for field, path in (("name", "config/name"), ("icon", "config/icon"),
+                                    ("colour", "config/color"), ("on", "on"), ("fader", "fader"))
+            },
+            "assignmentKnown": assignment_known[number],
+            "members": members_by_dca[number],
+            "memberCount": len(members_by_dca[number]),
+        })
+    return {"dcas": result, "dcaMutesEnabled": state.dca_mutes_enabled}
+
+
 @app.get("/api/strip/{family}/{number}")
 def strip_detail(family: str, number: int):
     """Return the complete known parameter snapshot for one console strip."""
