@@ -43,7 +43,10 @@ app=FastAPI(title="M32 Simulation",version="0.2.0",
 
 @app.get("/")
 def home():
-    return FileResponse(Path(__file__).parent/"web"/"index.html")
+    return FileResponse(
+        Path(__file__).parent/"web"/"index.html",
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate", "Pragma": "no-cache"},
+    )
 
 @app.get("/favicon.svg", include_in_schema=False)
 def favicon():
