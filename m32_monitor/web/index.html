@@ -134,7 +134,7 @@ td.osc-unhandled{color:#ffb2b2;background:#48282c}td.osc-system{color:#f4d28b;ba
 </div>
 <div id="diagnostic-summary" class="summary"><div class="empty">Waiting for diagnostics…</div></div>
 <h3>Missing and stale parameters</h3>
-<div class="catalogue-controls"><input id="diagnostic-address-filter" placeholder="Filter OSC address (e.g. /ch/01/eq/)"><select id="diagnostic-status-filter"><option value="all">Missing and stale</option><option value="missing">Missing only</option><option value="stale">Stale only</option></select></div>
+<div class="catalogue-controls"><input id="diagnostic-address-filter" placeholder="Filter missing and stale OSC addresses (e.g. /ch/01/eq/)"></div>
 <div id="diagnostic-coverage" class="matrix-wrap"></div>
 <h3 style="margin-top:20px">Recent diagnostic events</h3>
 <div class="catalogue-controls"><input id="diagnostic-event-search" placeholder="Search address or event detail"><select id="diagnostic-event-type"><option value="">All event types</option></select></div>
@@ -238,9 +238,8 @@ function renderDiagnostics(data){
 function renderDiagnosticTables(){
  const data=latestDiagnostics;if(!data||!data.available)return;
  const addressQuery=document.querySelector('#diagnostic-address-filter').value.trim().toLowerCase();
- const statusFilter=document.querySelector('#diagnostic-status-filter').value;
  const rows=(data.missing||[]).map(a=>({address:a,status:'No response in current enquiry cycle',kind:'missing'})).concat((data.stale||[]).map(x=>({address:x.address,status:'Last response '+x.age_seconds+'s ago',kind:'stale'})));
- const filteredRows=rows.filter(x=>(statusFilter==='all'||x.kind===statusFilter)&&(!addressQuery||x.address.toLowerCase().includes(addressQuery)));
+ const filteredRows=rows.filter(x=>(!addressQuery||x.address.toLowerCase().includes(addressQuery)));
  document.querySelector('#diagnostic-coverage').innerHTML=filteredRows.length?'<table><thead><tr><th>OSC address</th><th>Condition</th></tr></thead><tbody>'+filteredRows.map(x=>'<tr><td>'+esc(x.address)+'</td><td>'+esc(x.status)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">'+(rows.length?'No parameters match these filters.':'No missing or stale parameters detected.')+'</div>';
  const eventQuery=document.querySelector('#diagnostic-event-search').value.trim().toLowerCase();
  const eventType=document.querySelector('#diagnostic-event-type').value;
@@ -251,7 +250,7 @@ function renderDiagnosticTables(){
  });
  document.querySelector('#diagnostic-events').innerHTML=events.length?'<table><thead><tr><th>Time</th><th>Type</th><th>Address</th><th>Detail</th></tr></thead><tbody>'+events.map(e=>'<tr><td>'+new Date(e.time*1000).toLocaleTimeString()+'</td><td>'+esc(e.kind)+'</td><td>'+esc(e.address||'—')+'</td><td>'+esc(e.message)+' '+esc(typeof e.detail==='object'?JSON.stringify(e.detail):(e.detail||''))+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">'+((data.events||[]).length?'No events match these filters.':'No protocol errors recorded.')+'</div>';
 }
-for(const id of ['diagnostic-address-filter','diagnostic-status-filter','diagnostic-event-search','diagnostic-event-type']){
+for(const id of ['diagnostic-address-filter','diagnostic-event-search','diagnostic-event-type']){
  const control=document.querySelector('#'+id);control.addEventListener(control.tagName==='SELECT'?'change':'input',renderDiagnosticTables);
 }
 
