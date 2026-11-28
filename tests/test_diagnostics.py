@@ -42,3 +42,19 @@ def test_diagnostics_returns_all_missing_addresses_for_client_side_filtering():
     assert snapshot["missing_count"] == len(unique_addresses)
     assert len(snapshot["missing"]) == len(unique_addresses)
     assert "/ch/01/eq/1/type" in snapshot["missing"]
+
+
+
+def test_diagnostics_keeps_recent_responses_current_for_two_minutes(monkeypatch):
+    import m32_monitor.diagnostics as diagnostics_module
+
+    now = 1_000.0
+    monkeypatch.setattr(diagnostics_module.time, "time", lambda: now)
+    diag = OscDiagnostics("192.0.2.10")
+    diag.last_received["/ch/01/eq/1/f"] = now - 119
+    assert diag.snapshot()["stale"] == []
+
+    diag.last_received["/ch/01/eq/1/f"] = now - 121
+    stale = diag.snapshot()["stale"]
+    assert len(stale) == 1
+    assert stale[0]["address"] == "/ch/01/eq/1/f"
