@@ -221,11 +221,11 @@ class HardwareMonitor:
             for timed_message in packet.messages:
                 message = timed_message.message
                 if message.address == "/info":
-                    self.diagnostics.received(message.address)
+                    self.diagnostics.received(message.address, "OK")
                     self.state.mark_seen()
                 elif message.address.startswith("/meters/"):
                     if len(message.params) == 1 and self.state.update_meter(message.address, message.params[0]):
-                        self.diagnostics.received(message.address)
+                        self.diagnostics.received(message.address, "<%d-byte meter blob>" % len(message.params[0]))
                         self.state.mark_seen()
                     else:
                         self.diagnostics.event("invalid_responses", "Malformed or unsupported meter response", message.address,
@@ -238,7 +238,7 @@ class HardwareMonitor:
                         continue
                     value = message.params if message.address.startswith("/fx/") or "/insert" in message.address else message.params[0]
                     if self.state.update(message.address, value):
-                        self.diagnostics.received(message.address)
+                        self.diagnostics.received(message.address, value)
                         self.state.mark_seen()
                     elif message.address in self.diagnostics.expected:
                         self.diagnostics.event("invalid_responses", "Expected OSC address returned an unsupported value or format",
