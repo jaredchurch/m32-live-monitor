@@ -24,6 +24,17 @@ def test_home_page_loads(client):
     assert "Cutoff frequency" in response.text
 
 
+def test_hardware_target_endpoint_rejects_simulator_mode(client):
+    response = client.post("/api/hardware/host?host=192.168.1.50")
+    assert response.status_code == 409
+
+
+def test_hardware_target_form_is_present(client):
+    page = client.get("/").text
+    assert 'id="m32-host-input"' in page
+    assert 'id="m32-host-save"' in page
+
+
 def test_status_reports_simulator(client):
     response = client.get("/api/status")
     assert response.status_code == 200
