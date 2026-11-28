@@ -178,36 +178,58 @@ def test_channel_strip_api_marks_hardware_dca_assignment_unknown(monkeypatch):
     from types import SimpleNamespace
     import m32_monitor.main as main
     original_received = set(main.state.received)
+    original_state_mode = main.state.mode
     monkeypatch.setattr(main, "settings", SimpleNamespace(mode="hardware"))
     try:
+        main.state.mode = "hardware"
         main.state.received.discard("/ch/01/grp/dca")
         channel = next(item for item in main.channels()
                        if item["stripType"] == "channel" and item["number"] == 1)
         assert channel["dcaAssignmentKnown"] is False
     finally:
+        main.state.mode = original_state_mode
         main.state.received.clear()
         main.state.received.update(original_received)
 
 
 def test_dca_endpoint_lists_masters_and_assigned_strips(client):
     from m32_monitor.main import state
-    state.channels[1].dca_mask = 1
-    state.auxins[2].dca_mask = 1
-    state.buses[3]["dca_mask"] = 2
-    state.dcas[1]["name"] = "Vocals"
-    state.dcas[1]["fader"] = 0.63
-    response = client.get("/api/dcas")
-    assert response.status_code == 200
-    data = response.json()
-    dca1 = next(item for item in data["dcas"] if item["number"] == 1)
-    assert dca1["name"] == "Vocals"
-    assert dca1["fader"] == 0.63
-    assert dca1["memberCount"] == 2
-    assert {(item["family"], item["number"]) for item in dca1["members"]} == {
-        ("CH", 1), ("AUX", 2)
-    }
-    dca2 = next(item for item in data["dcas"] if item["number"] == 2)
-    assert [(item["family"], item["number"]) for item in dca2["members"]] == [("BUS", 3)]
+    masks = (
+        [(strip, "dca_mask") for collection in
+         (state.channels, state.auxins, state.fx_returns) for strip in collection.values()]
+        + [(strip, "dca_mask") for strip in state.buses.values()]
+        + [(strip, "dca_mask") for strip in state.matrices.values()]
+        + [(strip, "dca_mask") for strip in state.outputs.values()]
+    )
+    original_masks = [(strip, key, strip[key] if isinstance(strip, dict) else getattr(strip, key))
+                      for strip, key in masks]
+    original_name, original_fader = state.dcas[1]["name"], state.dcas[1]["fader"]
+    try:
+        for strip, key in masks:
+            if isinstance(strip, dict): strip[key] = 0
+            else: setattr(strip, key, 0)
+        state.channels[1].dca_mask = 1
+        state.auxins[2].dca_mask = 1
+        state.buses[3]["dca_mask"] = 2
+        state.dcas[1]["name"] = "Vocals"
+        state.dcas[1]["fader"] = 0.63
+        response = client.get("/api/dcas")
+        assert response.status_code == 200
+        data = response.json()
+        dca1 = next(item for item in data["dcas"] if item["number"] == 1)
+        assert dca1["name"] == "Vocals"
+        assert dca1["fader"] == 0.63
+        assert dca1["memberCount"] == 2
+        assert {(item["family"], item["number"]) for item in dca1["members"]} == {
+            ("CH", 1), ("AUX", 2)
+        }
+        dca2 = next(item for item in data["dcas"] if item["number"] == 2)
+        assert [(item["family"], item["number"]) for item in dca2["members"]] == [("BUS", 3)]
+    finally:
+        for strip, key, value in original_masks:
+            if isinstance(strip, dict): strip[key] = value
+            else: setattr(strip, key, value)
+        state.dcas[1]["name"], state.dcas[1]["fader"] = original_name, original_fader
 
 
 def test_dca_cards_and_detail_navigation_are_present(client):
