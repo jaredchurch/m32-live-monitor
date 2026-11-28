@@ -3,6 +3,9 @@ from collections import Counter, deque
 import socket
 import time
 
+STALE_AFTER_SECONDS = 120
+
+
 class OscDiagnostics:
     def __init__(self, console_host):
         self.console_host = console_host
@@ -36,7 +39,7 @@ class OscDiagnostics:
         now = time.time()
         cycle_complete = self.last_cycle_at is not None and self.cycle_started_at is not None and self.last_cycle_at >= self.cycle_started_at
         missing = sorted(self.expected - self.cycle_received) if cycle_complete else []
-        stale = [{"address": a, "age_seconds": round(now - t, 1)} for a, t in sorted(self.last_received.items()) if now - t > 45]
+        stale = [{"address": a, "age_seconds": round(now - t, 1)} for a, t in sorted(self.last_received.items()) if now - t > STALE_AFTER_SECONDS]
         try:
             resolved = socket.gethostbyname(self.console_host)
         except OSError:
