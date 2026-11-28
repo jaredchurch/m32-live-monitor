@@ -15,6 +15,20 @@ h1{font-size:24px;margin:0}h2{font-size:17px;margin:0 0 12px}.muted{color:#9ca8b
 .channel-row{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;align-items:stretch}
 .channel{cursor:pointer;transition:border-color .12s,transform .12s}.channel:hover{border-color:#86abc9;transform:translateY(-1px)}
 .strip-detail{display:grid;gap:14px}.detail-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.detail-toolbar button{background:#202832;color:#e9edf2;border:1px solid #46515e;border-radius:7px;padding:9px 12px;cursor:pointer}.detail-hero{background:#1b222b;border:1px solid #3b4c5e;border-radius:12px;padding:16px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.detail-section{background:#1b222b;border:1px solid #303b48;border-radius:10px;padding:13px;min-width:0}.detail-section h3{font-size:14px;margin:0 0 10px;text-transform:capitalize}.detail-values{display:grid;grid-template-columns:minmax(100px,1fr) minmax(90px,1fr);gap:7px 12px;font-size:12px}.detail-values .key{color:#9ca8b6}.detail-values .value{text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.detail-values .unknown{color:#f4d28b}.detail-eq{display:grid;gap:8px}.detail-eq-row{display:grid;grid-template-columns:35px 1fr 1fr 1fr;gap:8px;font-size:11px;color:#cbd5df}.detail-eq-row span{min-width:0}
+.dca-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:9px;margin:10px 0 24px}
+.dca-card{background:#202a35;border:1px solid #3b4a59;border-radius:9px;padding:10px;min-width:0;cursor:pointer;text-align:left;color:inherit}
+.dca-card:hover,.dca-card:focus{border-color:#79a9cf;outline:2px solid #426783}
+.dca-card .dca-title{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dca-card .dca-number{font-size:10px;color:#9ca8b6;margin-top:3px}
+.dca-card .dca-level{font-size:12px;margin-top:9px}
+.dca-card .dca-state{font-size:10px;margin-top:5px;color:#9ce0b4}
+.dca-card .dca-state.muted{color:#ffb2b2}
+.dca-card .fader-track{margin-top:7px}
+.dca-member-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:7px;margin-top:10px}
+.dca-member{background:#202a35;border:1px solid #354352;border-radius:6px;padding:8px;font-size:12px;display:flex;justify-content:space-between;gap:8px}
+.dca-member small{color:#9ca8b6}
+@media(max-width:900px){.dca-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:520px){.dca-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .channel{background:#1b222b;border:1px solid #303b48;border-radius:10px;padding:9px;min-width:0;min-height:118px}
 .channel.stereo{grid-column:span 2;border-color:#577b99}
 .channel.off{background:#151a20;border-style:dashed;border-color:#46515e;color:#7f8b98;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;min-height:118px}
@@ -140,7 +154,8 @@ td.osc-unhandled{color:#ffb2b2;background:#48282c}td.osc-system{color:#f4d28b;ba
 <div id="sim-log" class="matrix-wrap"><div class="empty">No simulator messages recorded yet.</div></div>
 </section>
 <section id="strip-panel" class="panel"><div class="detail-toolbar"><button id="strip-back" type="button">← Back to channel strips</button><span class="muted">Complete read-only strip snapshot</span></div><div id="strip-detail" class="strip-detail"><div class="empty">Select a channel or bus.</div></div></section>
-<section id="channels-panel" class="panel"><h2>Channel strips</h2><div class="muted">Fixed channel positions in banks of eight. Stereo-linked pairs share one card across their two channel positions. OFF strips remain visible as placeholders. Channel mute and DCA mute are shown separately.</div><div id="meter-streams" class="summary"></div><div class="channels-scroll"><div id="channels"><div class="empty">Waiting for console data…</div></div></div></section>
+<section id="dca-panel" class="panel"><div class="detail-toolbar"><button id="dca-back" type="button">← Back to channel strips</button><span class="muted">DCA master and assignments</span></div><div id="dca-detail" class="strip-detail"><div class="empty">Select a DCA.</div></div></section>
+<section id="channels-panel" class="panel"><h2>Channel strips</h2><div class="muted">Fixed channel positions in banks of eight. Stereo-linked pairs share one card across their two channel positions. OFF strips remain visible as placeholders. Channel mute and DCA mute are shown separately.</div><h3>Digital Controlled Amplifiers (DCA)</h3><div id="dca-cards" class="dca-grid"><div class="empty">Waiting for DCA data…</div></div><div id="meter-streams" class="summary"></div><div class="channels-scroll"><div id="channels"><div class="empty">Waiting for console data…</div></div></div></section>
 <script>
 const colours=['#59616b','#d66b6b','#64b77b','#d9bd5a','#5b9fd0','#bb78b5','#55b9b0','#e2e8f0','#7d4141','#36784b','#918132','#315e8c','#754d80','#327d79','#9aa4b0','#f4f6f8'];
 const reasonNames={source_muted:'Source strip muted',source_fader_zero:'Source fader at zero',matrix_source_state_unknown:'Matrix source state not received',matrix_source_groups_unknown:'Matrix source DCA/mute groups not received',matrix_send_switch_unknown:'Matrix send switch not received',matrix_send_level_unknown:'Matrix send level not received',matrix_output_mute_unknown:'Matrix output mute not received',matrix_output_fader_unknown:'Matrix output fader not received',channel_muted:'Channel mute',channel_fader_zero:'Channel fader at zero',channel_mute_unknown:'Channel mute state not received',channel_fader_unknown:'Channel fader state not received',mute_group_assignments_unknown:'Mute group assignments not received',dca_assignments_unknown:'DCA assignments not received',dca_mute_setting_unknown:'DCA Mutes preference not received',output_mute_group_assignments_unknown:'Output mute-group assignments not received',output_dca_assignments_unknown:'Output DCA assignments not received',hard_mute_setting_unknown:'Hard Mutes preference not received',send_tap_point_unknown:'Send tap point not received',send_switch_state_unknown:'Send switch state not received',send_level_state_unknown:'Send level not received',output_mute_state_unknown:'Output mute state not received',output_fader_state_unknown:'Output fader not received',main_send_state_unknown:'Main send state not received',main_mono_send_level_unknown:'Mono/C send level not received',send_off:'Send switched off',send_level_zero:'Send fader at zero',output_muted:'Destination muted',output_fader_zero:'Destination fader at zero'};
@@ -413,6 +428,39 @@ function renderChannels(channels){
  }).join('');
  root.innerHTML=bankHtml;
 }
+function renderDcas(data){
+ const root=document.querySelector('#dca-cards'),dcas=data.dcas||[];
+ root.innerHTML=dcas.map(d=>{
+  const level=Math.round(Number(d.fader||0)*100),colour=colours[(d.colour||0)%colours.length];
+  const known=d.known||{},stateKnown=known.on!==false&&known.fader!==false;
+  return '<button class="dca-card" type="button" data-dca-number="'+d.number+'" aria-label="Open DCA '+d.number+' '+esc(d.name)+' details" style="border-top:4px solid '+colour+'"><div class="dca-title">'+esc(d.name||('DCA '+d.number))+'</div><div class="dca-number">DCA '+d.number+' · '+(d.memberCount||0)+' assigned</div><div class="fader-track"><span style="--level:'+level+'%"></span></div><div class="dca-level">Level '+level+'%</div><div class="dca-state '+(!d.on?'muted':'')+'">'+(stateKnown?(d.on?'ON':'MUTED'):'STATE CHECK')+'</div></button>';
+ }).join('');
+}
+async function loadDcaDetail(number){
+ const root=document.querySelector('#dca-detail');
+ root.innerHTML='<div class="empty">Loading DCA settings…</div>';
+ try{
+  const response=await fetch('/api/dcas');
+  if(!response.ok)throw new Error('DCA details unavailable');
+  const data=await response.json(),d=(data.dcas||[]).find(x=>Number(x.number)===number);
+  if(!d)throw new Error('Unknown DCA');
+  const level=Math.round(Number(d.fader||0)*100),known=d.known||{};
+  const settings=[['Name',d.name,known.name],['Fader level',level+'%',known.fader],['On / mute',d.on?'ON':'MUTED',known.on],['Icon',d.icon,known.icon],['Colour',d.colour,known.colour],['DCA Mutes preference',data.dcaMutesEnabled===null?'UNKNOWN':data.dcaMutesEnabled?'ENABLED':'DISABLED',data.dcaMutesEnabled!==null],['Assignment coverage',d.assignmentKnown?'RECEIVED':'CHECK · some strip assignments not received',d.assignmentKnown]];
+  const settingsHtml=settings.map(x=>'<div class="key">'+esc(x[0])+'</div><div class="value '+(x[2]?'':'unknown')+'">'+esc(x[1])+(x[2]?'':' · CHECK')+'</div>').join('');
+  const members=d.members||[];
+  const groups=['CH','AUX','FX RTN','BUS','MATRIX','MAIN'];
+  const memberHtml=groups.map(group=>{
+   const selected=members.filter(m=>m.family===group);
+   return '<section class="detail-section"><h3>'+group+' · '+selected.length+'</h3>'+(selected.length?'<div class="dca-member-list">'+selected.map(m=>'<div class="dca-member"><span><strong>'+esc(m.name)+'</strong><br><small>'+group+' '+esc(m.number)+'</small></span><span class="'+(m.assignmentKnown?'':'unknown')+'">'+(m.assignmentKnown?'ASSIGNED':'CHECK')+'</span></div>').join('')+'</div>':'<div class="muted">No assignments</div>')+'</section>';
+  }).join('');
+  root.innerHTML='<section class="detail-section"><h2>'+esc(d.name)+' · DCA '+d.number+'</h2><div class="detail-values">'+settingsHtml+'</div><div class="fader-track" style="margin-top:12px"><span style="--level:'+level+'%"></span></div></section>'+memberHtml;
+ }catch(error){root.innerHTML='<div class="empty">'+esc(error.message)+'</div>';}
+}
+function openDcaCard(card){
+ const number=Number(card?.dataset.dcaNumber);
+ if(!Number.isInteger(number)||number<1||number>8)return;
+ location.hash='dca/'+number;
+}
 function activatePanel(panelId){
  const target=document.getElementById(panelId);
  if(!target||!target.classList.contains('panel'))return;
@@ -470,6 +518,8 @@ function openStripCard(card){
  if(!family||!Number.isInteger(number)||number<1)return;
  location.hash='strip/'+family+'/'+String(number).padStart(2,'0')+(linked?'/'+linked:'');
 }
+document.querySelector('#dca-cards').addEventListener('click',event=>openDcaCard(event.target.closest('.dca-card[data-dca-number]')));
+document.querySelector('#dca-back').addEventListener('click',()=>{location.hash='channels-panel';});
 document.querySelector('#channels').addEventListener('click',event=>{
  openStripCard(event.target.closest('.channel[data-strip-family]'));
 });
@@ -483,19 +533,19 @@ document.querySelector('#channels').addEventListener('keydown',event=>{
 document.querySelector('#strip-back').addEventListener('click',()=>{location.hash='channels-panel';});
 function routeHash(){
  const hash=location.hash.slice(1);
+ const dcaMatch=hash.match(/^dca\/(\d)$/);
  const match=hash.match(/^strip\/(ch|auxin|fxrtn|bus)\/(\d{1,2})(?:\/(\d{1,2}))?$/);
- if(match){
-  activatePanel('strip-panel');
-  loadStripDetail(match[1],Number(match[2]),match[3]?Number(match[3]):null);
- }else activatePanel(hash||'matrix');
+ if(dcaMatch){activatePanel('dca-panel');loadDcaDetail(Number(dcaMatch[1]));}
+ else if(match){activatePanel('strip-panel');loadStripDetail(match[1],Number(match[2]),match[3]?Number(match[3]):null);}
+ else activatePanel(hash||'matrix');
 }
 document.querySelectorAll('.tab').forEach(link=>link.addEventListener('click',()=>activatePanel(link.dataset.panel)));
 window.addEventListener('hashchange',routeHash);
 routeHash();
 async function refresh(){try{
- const pair=await Promise.all([fetch('/api/status').then(r=>r.json()),fetch('/api/channels').then(r=>r.json()),fetch('/api/output-matrix').then(r=>r.json()),fetch('/api/matrix-inputs').then(r=>r.json()),fetch('/api/routing-map').then(r=>r.json()),fetch('/api/meters').then(r=>r.json()),fetch('/api/diagnostics').then(r=>r.json())]);
+ const pair=await Promise.all([fetch('/api/status').then(r=>r.json()),fetch('/api/channels').then(r=>r.json()),fetch('/api/output-matrix').then(r=>r.json()),fetch('/api/matrix-inputs').then(r=>r.json()),fetch('/api/routing-map').then(r=>r.json()),fetch('/api/meters').then(r=>r.json()),fetch('/api/diagnostics').then(r=>r.json()),fetch('/api/dcas').then(r=>r.json())]);
  const status=pair[0],badge=document.querySelector('#connection');badge.textContent=status.mode.toUpperCase()+' · '+status.connection;badge.style.borderColor=status.online?'#4b9b70':'#a66b55';
- renderChannels(pair[1]);renderMatrix(pair[2]);renderMatrixInputs(pair[3]);renderRouting(pair[4]);renderMeters(pair[5]);renderDiagnostics(pair[6]);if(status.mode==="simulator")renderSimulatorLogs();
+ renderChannels(pair[1]);renderDcas(pair[7]);renderMatrix(pair[2]);renderMatrixInputs(pair[3]);renderRouting(pair[4]);renderMeters(pair[5]);renderDiagnostics(pair[6]);if(status.mode==="simulator")renderSimulatorLogs();
  }catch(e){document.querySelector('#connection').textContent='API unavailable';}}
 refresh();setInterval(refresh,1500);
 </script></body></html>
