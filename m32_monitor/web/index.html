@@ -228,7 +228,7 @@ function renderDiagnostics(data){
  const summary=document.querySelector('#diagnostic-summary');
  if(!data.available){summary.innerHTML='<span class="pill">'+esc(data.mode||'simulator')+'</span><span class="pill">Hardware diagnostics are enabled in hardware mode</span>';document.querySelector('#diagnostic-coverage').innerHTML='';document.querySelector('#diagnostic-events').innerHTML='';return;}
  const c=data.counters||{};
- summary.innerHTML='<span class="pill">'+(data.online?'Console responding':'Console not responding')+'</span><span class="pill">Target '+esc(data.console_host)+':'+esc(data.console_port||10023)+'</span><span class="pill">'+data.received_count+' / '+data.expected_count+' enquiry responses'+(data.cycle_complete?'':' · enquiry burst running')+'</span><span class="pill">'+data.missing_count+' missing this cycle</span><span class="pill">'+data.stale_count+' stale parameters</span>'+['send_errors','receive_errors','invalid_responses','unexpected_addresses','unexpected_peers','unexpected_peers','malformed_packets','dns_errors'].filter((k,i,a)=>a.indexOf(k)===i).map(k=>'<span class="pill">'+esc(k.replaceAll('_',' '))+': '+(c[k]||0)+'</span>').join('');
+ summary.innerHTML='<span class="pill">'+(data.online?'Console responding':'Console not responding')+'</span><span class="pill">Target '+esc(data.console_host)+':'+esc(data.console_port||10023)+'</span><span class="pill">'+data.received_count+' / '+data.expected_count+' enquiry responses'+(data.cycle_complete?'':' · enquiry burst running')+'</span><span class="pill">'+data.missing_count+' missing this cycle</span><span class="pill">'+data.stale_count+' stale parameters</span>'+['send_errors','receive_errors','invalid_responses','unexpected_addresses','unexpected_peers','malformed_packets','dns_errors'].map(k=>'<span class="pill">'+esc(k.replaceAll('_',' '))+': '+(c[k]||0)+'</span>').join('');
  const typeSelect=document.querySelector('#diagnostic-event-type'),selectedType=typeSelect.value;
  const eventTypes=[...new Set((data.events||[]).map(e=>e.kind).filter(Boolean))].sort();
  typeSelect.innerHTML='<option value="">All event types</option>'+eventTypes.map(t=>'<option value="'+esc(t)+'">'+esc(t)+'</option>').join('');
@@ -252,7 +252,7 @@ function renderDiagnosticTables(){
  document.querySelector('#diagnostic-events').innerHTML=events.length?'<table><thead><tr><th>Time</th><th>Type</th><th>Address</th><th>Detail</th></tr></thead><tbody>'+events.map(e=>'<tr><td>'+new Date(e.time*1000).toLocaleTimeString()+'</td><td>'+esc(e.kind)+'</td><td>'+esc(e.address||'—')+'</td><td>'+esc(e.message)+' '+esc(typeof e.detail==='object'?JSON.stringify(e.detail):(e.detail||''))+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">'+((data.events||[]).length?'No events match these filters.':'No protocol errors recorded.')+'</div>';
 }
 for(const id of ['diagnostic-address-filter','diagnostic-status-filter','diagnostic-event-search','diagnostic-event-type']){
- document.querySelector('#'+id).addEventListener(id.includes('filter')||id.includes('type')?'change':'input',renderDiagnosticTables);
+ const control=document.querySelector('#'+id);control.addEventListener(control.tagName==='SELECT'?'change':'input',renderDiagnosticTables);
 }
 
 
