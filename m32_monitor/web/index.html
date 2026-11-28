@@ -25,6 +25,11 @@ h1{font-size:24px;margin:0}h2{font-size:17px;margin:0 0 12px}.muted{color:#9ca8b
 .dca-muted{background:#493b20;color:#f4d28b}
 .dca-unknown{background:#333b45;color:#c4ccd5}
 .dca-chip{background:#27394b;color:#b8d8f5;border:1px solid #3d5d78}
+.dca-assignment{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:8px;padding-top:7px;border-top:1px solid #303b48;font-size:10px}
+.dca-assignment-label{color:#9ca8b6;font-weight:700;letter-spacing:.04em}
+.dca-assignment .dca-chip{font-size:10px;font-weight:700;padding:3px 6px;border-radius:4px}
+.dca-none{color:#9ca8b6;background:#252d37;border:1px solid #3a4653;border-radius:4px;padding:3px 6px}
+.dca-check{color:#f4d28b;background:#493b20;border:1px solid #8a6b2d;border-radius:4px;padding:3px 6px}
 .eq-mini{width:100%;height:52px;display:block;margin-top:7px;background:#111820;border:1px solid #303b48;border-radius:5px}.eq-caption{font-size:10px}
 .eq-caption{display:flex;justify-content:space-between;color:#8997a6;font-size:9px;margin-top:2px}
 .channel-head{display:flex;align-items:center;gap:9px;margin-bottom:14px}.swatch{width:10px;height:30px;border-radius:4px;background:var(--strip)}
@@ -387,9 +392,10 @@ function renderChannels(channels){
   if(!badges.length)badges.push('<span class="open">NO MUTE</span>');
   const dcaAssignments=(c.dcaLabels&&c.dcaLabels.length?c.dcaLabels:(c.dcaNumbers||[]).map(number=>({number,name:'DCA '+number})));
   const dcaChips=dcaAssignments.map(d=>'<span class="dca-chip'+(d.muted?' dca-muted':'')+'" title="'+esc(d.muted?'Assigned · DCA muted':'Assigned to '+(d.name||('DCA '+d.number)))+'">'+esc(d.name||('DCA '+d.number))+'</span>').join('');
+  const dcaDisplay='<div class="dca-assignment"><span class="dca-assignment-label">DCA</span>'+(dcaChips|| (c.dcaAssignmentKnown===false?'<span class="dca-check">CHECK · not received</span>':'<span class="dca-none">NONE</span>'))+'</div>';
   const fader=Math.round(Number(c.fader)*100);
   const family=c.stripType==='channel'?'ch':c.stripType==='aux'?'auxin':c.stripType==='fx_return'?'fxrtn':'bus';
-  return '<article class="channel '+(stereo?'stereo':'')+'" role="button" tabindex="0" aria-label="Open settings for '+esc(label)+' '+esc(names)+'" title="Open full strip settings" data-strip-family="'+family+'" data-strip-number="'+c.number+'" data-strip-linked="'+(stereo?c.linkedNumber:'')+'" style="--strip:'+colours[(c.colour||0)%colours.length]+'"><div class="channel-head"><span class="swatch"></span><div style="min-width:0"><div class="name" title="'+esc(names)+'">'+esc(names)+'</div><div class="number">'+label+(stereo?' · STEREO':'')+'</div></div></div><div class="source">'+esc(source)+'</div>'+eqSvg(c)+'<div class="fader-track"><span style="--level:'+fader+'%"></span></div><div class="footer"><span>Fader '+fader+'%</span></div><div class="mute-state">'+badges.join('')+'</div>'+(dcaChips?'<div class="mute-state">'+dcaChips+'</div>':'')+'</article>';
+  return '<article class="channel '+(stereo?'stereo':'')+'" role="button" tabindex="0" aria-label="Open settings for '+esc(label)+' '+esc(names)+'" title="Open full strip settings" data-strip-family="'+family+'" data-strip-number="'+c.number+'" data-strip-linked="'+(stereo?c.linkedNumber:'')+'" style="--strip:'+colours[(c.colour||0)%colours.length]+'"><div class="channel-head"><span class="swatch"></span><div style="min-width:0"><div class="name" title="'+esc(names)+'">'+esc(names)+'</div><div class="number">'+label+(stereo?' · STEREO':'')+'</div></div></div><div class="source">'+esc(source)+'</div>'+eqSvg(c)+'<div class="fader-track"><span style="--level:'+fader+'%"></span></div><div class="footer"><span>Fader '+fader+'%</span></div><div class="mute-state">'+badges.join('')+'</div>'+dcaDisplay+'</article>';
  };
  const bankHtml=banks.map(bank=>{
   const strips=channels.filter(c=>c.stripType===bank.type),byNumber=new Map(strips.map(c=>[Number(c.number),c])),rows=[];
