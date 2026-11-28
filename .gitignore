@@ -7,3 +7,4 @@ venv/
 .env
 .DS_Store
 .vscode/
+.m32-monitor-config.json
