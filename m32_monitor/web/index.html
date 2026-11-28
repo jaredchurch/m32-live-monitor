@@ -76,6 +76,7 @@ td.osc-unhandled{color:#ffb2b2;background:#48282c}td.osc-system{color:#f4d28b;ba
 .osc-detail{max-width:500px;white-space:normal;overflow-wrap:anywhere;text-align:left}
 .catalogue-controls{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
 .catalogue-controls input,.catalogue-controls select{background:#202832;color:#e9edf2;border:1px solid #46515e;border-radius:7px;padding:9px;min-width:220px}
+.catalogue-controls input,.catalogue-controls select{background:#202832;color:#e9edf2;border:1px solid #46515e;border-radius:7px;padding:9px;min-width:220px}
 .catalogue-category{background:#1b222b;border:1px solid #303b48;border-radius:10px;margin:12px 0;overflow:hidden}
 .catalogue-category summary{padding:13px 15px;cursor:pointer;font-weight:650;background:#202832}
 .catalogue-category .catalogue-content{padding:12px 15px}
@@ -132,8 +133,12 @@ td.osc-unhandled{color:#ffb2b2;background:#48282c}td.osc-system{color:#f4d28b;ba
  <div class="muted" style="margin-top:8px">Mode and listen-port changes are saved for the next restart. A console address change takes effect immediately when already in hardware mode. Hardware mode remains read-only.</div>
 </div>
 <div id="diagnostic-summary" class="summary"><div class="empty">Waiting for diagnostics…</div></div>
-<h3>Missing and stale parameters</h3><div id="diagnostic-coverage" class="matrix-wrap"></div>
-<h3 style="margin-top:20px">Recent diagnostic events</h3><div id="diagnostic-events" class="matrix-wrap"></div>
+<h3>Missing and stale parameters</h3>
+<div class="catalogue-controls"><input id="diagnostic-address-filter" placeholder="Filter OSC address (e.g. /ch/01/eq/)"><select id="diagnostic-status-filter"><option value="all">Missing and stale</option><option value="missing">Missing only</option><option value="stale">Stale only</option></select></div>
+<div id="diagnostic-coverage" class="matrix-wrap"></div>
+<h3 style="margin-top:20px">Recent diagnostic events</h3>
+<div class="catalogue-controls"><input id="diagnostic-event-search" placeholder="Search address or event detail"><select id="diagnostic-event-type"><option value="">All event types</option></select></div>
+<div id="diagnostic-events" class="matrix-wrap"></div>
 </section>
 <section id="catalogue-panel" class="panel">
 <h2>M32 / X32 OSC protocol catalogue</h2>
@@ -217,15 +222,37 @@ function renderMeters(data){
  }).join('');
 }
 
+let latestDiagnostics=null;
 function renderDiagnostics(data){
+ latestDiagnostics=data;
  const summary=document.querySelector('#diagnostic-summary');
  if(!data.available){summary.innerHTML='<span class="pill">'+esc(data.mode||'simulator')+'</span><span class="pill">Hardware diagnostics are enabled in hardware mode</span>';document.querySelector('#diagnostic-coverage').innerHTML='';document.querySelector('#diagnostic-events').innerHTML='';return;}
  const c=data.counters||{};
- summary.innerHTML='<span class="pill">'+(data.online?'Console responding':'Console not responding')+'</span><span class="pill">Target '+esc(data.console_host)+':'+esc(data.console_port||10023)+'</span><span class="pill">'+data.received_count+' / '+data.expected_count+' enquiry responses'+(data.cycle_complete?'':' · enquiry burst running')+'</span><span class="pill">'+data.missing_count+' missing this cycle</span><span class="pill">'+data.stale_count+' stale parameters</span>'+['send_errors','receive_errors','invalid_responses','unexpected_addresses','unexpected_peers','malformed_packets','dns_errors'].map(k=>'<span class="pill">'+esc(k.replaceAll('_',' '))+': '+(c[k]||0)+'</span>').join('');
- const rows=(data.missing||[]).map(a=>({address:a,status:'No response in current enquiry cycle'})).concat((data.stale||[]).map(x=>({address:x.address,status:'Last response '+x.age_seconds+'s ago'})));
- document.querySelector('#diagnostic-coverage').innerHTML=rows.length?'<table><thead><tr><th>OSC address</th><th>Condition</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.address)+'</td><td>'+esc(x.status)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No missing or stale parameters detected.</div>';
- const events=data.events||[];
- document.querySelector('#diagnostic-events').innerHTML=events.length?'<table><thead><tr><th>Time</th><th>Type</th><th>Address</th><th>Detail</th></tr></thead><tbody>'+events.map(e=>'<tr><td>'+new Date(e.time*1000).toLocaleTimeString()+'</td><td>'+esc(e.kind)+'</td><td>'+esc(e.address||'—')+'</td><td>'+esc(e.message)+' '+esc(typeof e.detail==='object'?JSON.stringify(e.detail):(e.detail||''))+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No protocol errors recorded.</div>';
+ summary.innerHTML='<span class="pill">'+(data.online?'Console responding':'Console not responding')+'</span><span class="pill">Target '+esc(data.console_host)+':'+esc(data.console_port||10023)+'</span><span class="pill">'+data.received_count+' / '+data.expected_count+' enquiry responses'+(data.cycle_complete?'':' · enquiry burst running')+'</span><span class="pill">'+data.missing_count+' missing this cycle</span><span class="pill">'+data.stale_count+' stale parameters</span>'+['send_errors','receive_errors','invalid_responses','unexpected_addresses','unexpected_peers','unexpected_peers','malformed_packets','dns_errors'].filter((k,i,a)=>a.indexOf(k)===i).map(k=>'<span class="pill">'+esc(k.replaceAll('_',' '))+': '+(c[k]||0)+'</span>').join('');
+ const typeSelect=document.querySelector('#diagnostic-event-type'),selectedType=typeSelect.value;
+ const eventTypes=[...new Set((data.events||[]).map(e=>e.kind).filter(Boolean))].sort();
+ typeSelect.innerHTML='<option value="">All event types</option>'+eventTypes.map(t=>'<option value="'+esc(t)+'">'+esc(t)+'</option>').join('');
+ if(eventTypes.includes(selectedType))typeSelect.value=selectedType;
+ renderDiagnosticTables();
+}
+function renderDiagnosticTables(){
+ const data=latestDiagnostics;if(!data||!data.available)return;
+ const addressQuery=document.querySelector('#diagnostic-address-filter').value.trim().toLowerCase();
+ const statusFilter=document.querySelector('#diagnostic-status-filter').value;
+ const rows=(data.missing||[]).map(a=>({address:a,status:'No response in current enquiry cycle',kind:'missing'})).concat((data.stale||[]).map(x=>({address:x.address,status:'Last response '+x.age_seconds+'s ago',kind:'stale'})));
+ const filteredRows=rows.filter(x=>(statusFilter==='all'||x.kind===statusFilter)&&(!addressQuery||x.address.toLowerCase().includes(addressQuery)));
+ document.querySelector('#diagnostic-coverage').innerHTML=filteredRows.length?'<table><thead><tr><th>OSC address</th><th>Condition</th></tr></thead><tbody>'+filteredRows.map(x=>'<tr><td>'+esc(x.address)+'</td><td>'+esc(x.status)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">'+(rows.length?'No parameters match these filters.':'No missing or stale parameters detected.')+'</div>';
+ const eventQuery=document.querySelector('#diagnostic-event-search').value.trim().toLowerCase();
+ const eventType=document.querySelector('#diagnostic-event-type').value;
+ const events=(data.events||[]).filter(e=>{
+  const detail=typeof e.detail==='object'?JSON.stringify(e.detail):(e.detail||'');
+  const searchable=[e.kind,e.address,e.message,detail].join(' ').toLowerCase();
+  return (!eventType||e.kind===eventType)&&(!eventQuery||searchable.includes(eventQuery));
+ });
+ document.querySelector('#diagnostic-events').innerHTML=events.length?'<table><thead><tr><th>Time</th><th>Type</th><th>Address</th><th>Detail</th></tr></thead><tbody>'+events.map(e=>'<tr><td>'+new Date(e.time*1000).toLocaleTimeString()+'</td><td>'+esc(e.kind)+'</td><td>'+esc(e.address||'—')+'</td><td>'+esc(e.message)+' '+esc(typeof e.detail==='object'?JSON.stringify(e.detail):(e.detail||''))+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">'+((data.events||[]).length?'No events match these filters.':'No protocol errors recorded.')+'</div>';
+}
+for(const id of ['diagnostic-address-filter','diagnostic-status-filter','diagnostic-event-search','diagnostic-event-type']){
+ document.querySelector('#'+id).addEventListener(id.includes('filter')||id.includes('type')?'change':'input',renderDiagnosticTables);
 }
 
 
