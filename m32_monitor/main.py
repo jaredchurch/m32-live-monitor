@@ -177,7 +177,6 @@ def set_hardware_host(host: str):
     runtime.diagnostics.last_received.clear()
     runtime.diagnostics.last_cycle_at = None
     runtime.diagnostics.cycle_started_at = None
-    runtime.state.online = False
     runtime.state.last_seen = None
     return {"m32_host": selected, "message": "Console target updated; a fresh enquiry cycle is starting."}
 
