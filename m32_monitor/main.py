@@ -333,7 +333,8 @@ def diagnostics():
     """Structured OSC transport and protocol diagnostics."""
     if settings.mode != "hardware" or runtime is None:
         return {"mode": settings.mode, "available": False, "message": "OSC diagnostics are available in hardware mode."}
-    return {"mode": settings.mode, "available": True, "console_port": runtime.port,\n            **runtime.diagnostics.snapshot(state.online)}
+    return {"mode": settings.mode, "available": True, "console_port": runtime.port,
+            **runtime.diagnostics.snapshot(state.online)}
 
 
 @app.get("/api/meters")
