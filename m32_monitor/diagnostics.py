@@ -43,7 +43,7 @@ class OscDiagnostics:
             resolved = None
         return {"online": online, "console_host": self.console_host, "resolved_host": resolved,
                 "expected_count": len(self.expected), "received_count": len(self.cycle_received), "cycle_complete": cycle_complete,
-                "missing_count": len(missing), "missing": missing[:100], "stale_count": len(stale), "stale": stale[:100],
+                "missing_count": len(missing), "missing": missing, "stale_count": len(stale), "stale": stale,
                 "counters": dict(self.counters), "last_cycle_at": self.last_cycle_at,
                 "cycle_started_at": self.cycle_started_at,
                 "last_error": dict(self.last_error) if self.last_error else None,
