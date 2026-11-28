@@ -4,6 +4,7 @@ import socket
 import time
 
 STALE_AFTER_SECONDS = 120
+SYNC_INTERVAL_SECONDS = 30
 
 
 class OscDiagnostics:
@@ -52,6 +53,9 @@ class OscDiagnostics:
                 "missing_count": len(missing), "missing": missing, "stale_count": len(stale), "stale": stale,
                 "counters": dict(self.counters), "last_cycle_at": self.last_cycle_at,
                 "cycle_started_at": self.cycle_started_at,
+                "sync_interval_seconds": SYNC_INTERVAL_SECONDS,
+                "next_sync_in_seconds": (max(0.0, round(SYNC_INTERVAL_SECONDS - (now - self.last_cycle_at), 1))
+                                         if self.last_cycle_at is not None else None),
                 "last_error": dict(self.last_error) if self.last_error else None,
                 "events": [dict(x) for x in list(self.events)[:50]],
                 "recent_responses": [{"address": address, "responses": [dict(item) for item in history]}
