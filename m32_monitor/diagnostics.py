@@ -1,5 +1,5 @@
 """Structured diagnostics for the read-only M32 OSC transport."""
-from collections import Counter, deque
+from collections import Counter, deque, defaultdict
 import socket
 import time
 
@@ -12,6 +12,7 @@ class OscDiagnostics:
         self.expected = set()
         self.cycle_received = set()
         self.last_received = {}
+        self.response_history = defaultdict(lambda: deque(maxlen=5))
         self.counters = Counter()
         self.events = deque(maxlen=100)
         self.last_cycle_at = None
@@ -29,10 +30,12 @@ class OscDiagnostics:
         self.cycle_received.clear()
         self.cycle_started_at = time.time()
 
-    def received(self, address):
+    def received(self, address, value=None):
+        received_at = time.time()
         if address in self.expected:
             self.cycle_received.add(address)
-        self.last_received[address] = time.time()
+        self.last_received[address] = received_at
+        self.response_history[address].appendleft({"time": received_at, "value": value})
         self.counters["valid_responses"] += 1
 
     def snapshot(self, online=False):
@@ -50,4 +53,6 @@ class OscDiagnostics:
                 "counters": dict(self.counters), "last_cycle_at": self.last_cycle_at,
                 "cycle_started_at": self.cycle_started_at,
                 "last_error": dict(self.last_error) if self.last_error else None,
-                "events": [dict(x) for x in list(self.events)[:50]]}
+                "events": [dict(x) for x in list(self.events)[:50]],
+                "recent_responses": [{"address": address, "responses": [dict(item) for item in history]}
+                                     for address, history in sorted(self.response_history.items())]}
