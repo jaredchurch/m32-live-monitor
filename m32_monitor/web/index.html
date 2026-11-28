@@ -133,14 +133,19 @@ td.osc-unhandled{color:#ffb2b2;background:#48282c}td.osc-system{color:#f4d28b;ba
  <div class="muted" style="margin-top:8px">Mode and listen-port changes are saved for the next restart. A console address change takes effect immediately when already in hardware mode. Hardware mode remains read-only.</div>
 </div>
 <div id="diagnostic-summary" class="summary"><div class="empty">Waiting for diagnostics…</div></div>
-<h3>Missing and stale parameters</h3>
-<div class="catalogue-controls"><input id="diagnostic-address-filter" placeholder="Filter missing and stale OSC addresses (e.g. /ch/01/eq/)"></div>
-<div id="diagnostic-coverage" class="matrix-wrap"></div>
-<h3 style="margin-top:20px">Recent OSC responses <span class="muted">(last 5 per address)</span></h3>
-<div id="diagnostic-responses" class="matrix-wrap"></div>
-<h3 style="margin-top:20px">Recent diagnostic events</h3>
-<div class="catalogue-controls"><input id="diagnostic-event-search" placeholder="Search address or event detail"><select id="diagnostic-event-type"><option value="">All event types</option></select></div>
-<div id="diagnostic-events" class="matrix-wrap"></div>
+<div class="catalogue-controls" style="margin:14px 0"><input id="diagnostic-address-filter" style="min-width:min(100%,420px)" placeholder="Filter all diagnostics: OSC address, value, event or detail (e.g. /ch/01/eq/)"></div>
+<details class="catalogue-category" open>
+ <summary>Missing and stale parameters</summary>
+ <div class="catalogue-content"><div id="diagnostic-coverage" class="matrix-wrap"></div></div>
+</details>
+<details class="catalogue-category" open>
+ <summary>Recent OSC responses <span class="muted">(last 5 per address)</span></summary>
+ <div class="catalogue-content"><div id="diagnostic-responses" class="matrix-wrap"></div></div>
+</details>
+<details class="catalogue-category" open>
+ <summary>Recent diagnostic events</summary>
+ <div class="catalogue-content"><div id="diagnostic-events" class="matrix-wrap"></div></div>
+</details>
 </section>
 <section id="catalogue-panel" class="panel">
 <h2>M32 / X32 OSC protocol catalogue</h2>
@@ -239,24 +244,22 @@ function renderDiagnostics(data){
 }
 function renderDiagnosticTables(){
  const data=latestDiagnostics;if(!data||!data.available)return;
- const addressQuery=document.querySelector('#diagnostic-address-filter').value.trim().toLowerCase();
+ const query=document.querySelector('#diagnostic-address-filter').value.trim().toLowerCase();
+ const matches=(...values)=>!query||values.some(value=>String(value??'').toLowerCase().includes(query));
  const rows=(data.missing||[]).map(a=>({address:a,status:'No response in current enquiry cycle',kind:'missing'})).concat((data.stale||[]).map(x=>({address:x.address,status:'Last response '+x.age_seconds+'s ago',kind:'stale'})));
- const filteredRows=rows.filter(x=>(!addressQuery||x.address.toLowerCase().includes(addressQuery)));
- document.querySelector('#diagnostic-coverage').innerHTML=filteredRows.length?'<table><thead><tr><th>OSC address</th><th>Condition</th></tr></thead><tbody>'+filteredRows.map(x=>'<tr><td>'+esc(x.address)+'</td><td>'+esc(x.status)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">'+(rows.length?'No parameters match these filters.':'No missing or stale parameters detected.')+'</div>';
- const responseRows=(data.recent_responses||[]).filter(x=>!addressQuery||x.address.toLowerCase().includes(addressQuery));
- document.querySelector('#diagnostic-responses').innerHTML=responseRows.length?'<table><thead><tr><th>OSC address</th><th>Recent values (newest first)</th></tr></thead><tbody>'+responseRows.map(x=>'<tr><td>'+esc(x.address)+'</td><td class="osc-detail">'+x.responses.map(r=>'<div>'+new Date(r.time*1000).toLocaleTimeString()+' · '+esc(typeof r.value==='object'?JSON.stringify(r.value):String(r.value))+'</div>').join('')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">'+((data.recent_responses||[]).length?'No response addresses match this filter.':'No valid OSC responses recorded yet.')+'</div>';
- const eventQuery=document.querySelector('#diagnostic-event-search').value.trim().toLowerCase();
- const eventType=document.querySelector('#diagnostic-event-type').value;
- const events=(data.events||[]).filter(e=>{
+ const filteredRows=rows.filter(x=>matches(x.address,x.status,x.kind));
+ document.querySelector('#diagnostic-coverage').innerHTML=filteredRows.length?'<table><thead><tr><th>OSC address</th><th>Condition</th></tr></thead><tbody>'+filteredRows.map(x=>'<tr><td>'+esc(x.address)+'</td><td>'+esc(x.status)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">'+(rows.length?'No parameters match this filter.':'No missing or stale parameters detected.')+'</div>';
+ const allResponses=data.recent_responses||[];
+ const responseRows=allResponses.filter(x=>matches(x.address,...(x.responses||[]).flatMap(r=>[r.value,typeof r.value==='object'?JSON.stringify(r.value):''])));
+ document.querySelector('#diagnostic-responses').innerHTML=responseRows.length?'<table><thead><tr><th>OSC address</th><th>Recent values (newest first)</th></tr></thead><tbody>'+responseRows.map(x=>'<tr><td>'+esc(x.address)+'</td><td class="osc-detail">'+x.responses.map(r=>'<div>'+new Date(r.time*1000).toLocaleTimeString()+' · '+esc(typeof r.value==='object'?JSON.stringify(r.value):String(r.value))+'</div>').join('')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">'+(allResponses.length?'No response entries match this filter.':'No valid OSC responses recorded yet.')+'</div>';
+ const allEvents=data.events||[];
+ const events=allEvents.filter(e=>{
   const detail=typeof e.detail==='object'?JSON.stringify(e.detail):(e.detail||'');
-  const searchable=[e.kind,e.address,e.message,detail].join(' ').toLowerCase();
-  return (!eventType||e.kind===eventType)&&(!eventQuery||searchable.includes(eventQuery));
+  return matches(e.kind,e.address,e.message,detail);
  });
- document.querySelector('#diagnostic-events').innerHTML=events.length?'<table><thead><tr><th>Time</th><th>Type</th><th>Address</th><th>Detail</th></tr></thead><tbody>'+events.map(e=>'<tr><td>'+new Date(e.time*1000).toLocaleTimeString()+'</td><td>'+esc(e.kind)+'</td><td>'+esc(e.address||'—')+'</td><td>'+esc(e.message)+' '+esc(typeof e.detail==='object'?JSON.stringify(e.detail):(e.detail||''))+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">'+((data.events||[]).length?'No events match these filters.':'No protocol errors recorded.')+'</div>';
+ document.querySelector('#diagnostic-events').innerHTML=events.length?'<table><thead><tr><th>Time</th><th>Type</th><th>Address</th><th>Detail</th></tr></thead><tbody>'+events.map(e=>'<tr><td>'+new Date(e.time*1000).toLocaleTimeString()+'</td><td>'+esc(e.kind)+'</td><td>'+esc(e.address||'—')+'</td><td>'+esc(e.message)+' '+esc(typeof e.detail==='object'?JSON.stringify(e.detail):(e.detail||''))+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">'+(allEvents.length?'No diagnostic events match this filter.':'No protocol errors recorded.')+'</div>';
 }
-for(const id of ['diagnostic-address-filter','diagnostic-event-search','diagnostic-event-type']){
- const control=document.querySelector('#'+id);control.addEventListener(control.tagName==='SELECT'?'change':'input',renderDiagnosticTables);
-}
+document.querySelector('#diagnostic-address-filter').addEventListener('input',renderDiagnosticTables);
 
 
 async function loadDashboardConfig(){
