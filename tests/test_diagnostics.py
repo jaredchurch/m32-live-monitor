@@ -58,3 +58,23 @@ def test_diagnostics_keeps_recent_responses_current_for_two_minutes(monkeypatch)
     stale = diag.snapshot()["stale"]
     assert len(stale) == 1
     assert stale[0]["address"] == "/ch/01/eq/1/f"
+
+
+
+def test_diagnostics_keeps_last_five_values_per_osc_address(monkeypatch):
+    import m32_monitor.diagnostics as diagnostics_module
+
+    now = [1_000.0]
+    monkeypatch.setattr(diagnostics_module.time, "time", lambda: now[0])
+    diag = OscDiagnostics("192.0.2.10")
+    for value in range(7):
+        diag.received("/ch/01/eq/1/f", value)
+        now[0] += 1
+    diag.received("/ch/01/eq/1/g", -2.5)
+
+    snapshot = diag.snapshot()
+    history = {row["address"]: row["responses"] for row in snapshot["recent_responses"]}
+
+    assert [entry["value"] for entry in history["/ch/01/eq/1/f"]] == [6, 5, 4, 3, 2]
+    assert history["/ch/01/eq/1/f"][0]["time"] == 1_006.0
+    assert [entry["value"] for entry in history["/ch/01/eq/1/g"]] == [-2.5]
