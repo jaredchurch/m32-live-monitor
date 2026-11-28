@@ -143,7 +143,7 @@ async def _restart_process():
 
 
 @app.post("/api/restart", status_code=202)
-def restart_monitor():
+async def restart_monitor():
     """Restart the local Uvicorn process using the saved dashboard configuration."""
     asyncio.create_task(_restart_process())
     return {"status": "restarting",
