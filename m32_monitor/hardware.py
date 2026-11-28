@@ -6,7 +6,7 @@ import time
 
 from pythonosc.osc_packet import OscPacket, ParseError
 from pythonosc.osc_message_builder import OscMessageBuilder
-from m32_monitor.diagnostics import OscDiagnostics
+from m32_monitor.diagnostics import OscDiagnostics, SYNC_INTERVAL_SECONDS
 
 logger = logging.getLogger(__name__)
 
@@ -182,7 +182,7 @@ class HardwareMonitor:
                 self.diagnostics.event("send_errors", exc, detail="parameter enquiry cycle")
                 logger.exception("M32 OSC enquiry failed")
             self.diagnostics.last_cycle_at = time.time()
-            await asyncio.sleep(30)
+            await asyncio.sleep(SYNC_INTERVAL_SECONDS)
 
     def _complete_parameter_enquiries(self, addresses):
         """Include every schema-backed strip node in the hardware snapshot."""
