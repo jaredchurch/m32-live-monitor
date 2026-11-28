@@ -30,7 +30,7 @@ The default mode is simulator and starts with the Sunday service scenario. Use t
 
 ## Use a physical M32
 
-Copy .env.example to .env, set M32_MODE=hardware, and set M32_HOST to the console's IP address. Run the app on a Mac/Linux/Windows machine on the same LAN as the console. The monitor listens on OSC_LISTEN_PORT (default 10024) and sends read-only enquiries to the console's UDP port 10023.
+Use the Diagnostics tab's Connection configuration panel to select **Physical M32 (read-only)** and enter the console IP/hostname and UDP ports. Save the configuration, then restart the app to activate the selected mode and listener port. The settings are persisted in `.m32-monitor-config.json` alongside the application and survive container restarts when the repository directory is mounted. Alternatively, copy `.env.example` to `.env` and configure the environment variables. Dashboard-saved values take precedence over environment defaults. Run the app on a Mac/Linux/Windows machine on the same LAN as the console. The monitor listens on OSC_LISTEN_PORT (default 10024) and sends read-only enquiries to the console's UDP port 10023.
 
 The hardware transport is deliberately read-only. Set `M32_HOST` to the console IP address (or a local DNS name resolving to it); this is not a web URL. The dashboard URL belongs to the computer running the app. The UI shows fader position as a normalized percentage, not calibrated dB. Separate meter subscriptions expose input, mix, FX, output and monitor meter streams.
 
