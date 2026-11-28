@@ -93,7 +93,7 @@ td.osc-unhandled{color:#ffb2b2;background:#48282c}td.osc-system{color:#f4d28b;ba
 <nav class="tabs"><a class="tab" href="#matrix" data-panel="matrix">Output mute matrix</a><a class="tab" href="#channels-panel" data-panel="channels-panel">Channel strips</a><a class="tab" href="#routing-panel" data-panel="routing-panel">Routing map</a><a class="tab" href="#diagnostics-panel" data-panel="diagnostics-panel">Diagnostics</a><a class="tab" href="#simulator-panel" data-panel="simulator-panel">Simulator / OSC log</a><a class="tab" href="#catalogue-panel" data-panel="catalogue-panel">OSC catalogue</a></nav>
 <section id="matrix" class="panel active">
 <h2>Channel → output signal paths</h2>
- <div class="catalogue-controls" style="margin:10px 0"><label>Show sources assigned to <select id="matrix-dca-filter"><option value="">All DCAs / unassigned</option></select></label><span class="muted">Filters both matrix tables. Hardware rows with unknown DCA assignments are excluded when a DCA is selected.</span></div>
+ <div class="catalogue-controls" style="margin:10px 0"><label>Show sources assigned to <select id="matrix-dca-filter"><option value="">All sources</option></select></label><span class="muted">Filters both matrix tables. Hardware rows with unknown DCA assignments are excluded when a DCA is selected.</span></div>
 <div class="muted">A cell is green only when the channel has an enabled, non-zero path to that destination and no upstream mute is active. OPEN means the routing permits signal, not that audio is present. Matrix feeds are shown in the downstream Matrix view. Physical output patching is shown in the Routing map. Hover a cell for every detected reason.</div>
 <div id="matrix-summary" class="summary"></div><div id="group-state" class="group-state"></div>
 <div class="legend"><span><i class="dot" style="background:#286543"></i>Signal path available</span><span><i class="dot" style="background:#87434a"></i>Muted / switched off</span><span><i class="dot" style="background:#8a6b2d"></i>Fader at zero</span><span><i class="dot" style="background:#59636e"></i>CHECK / state not received</span></div>
@@ -185,7 +185,7 @@ function describeReason(reason){if(reasonNames[reason])return reasonNames[reason
 let matrixDcaFilter='';
 function updateMatrixDcaOptions(dcas){
  const select=document.querySelector('#matrix-dca-filter');
- const options='<option value="">All DCAs / unassigned</option>'+(dcas||[]).map(d=>'<option value="'+d.number+'">'+esc(d.name||('DCA '+d.number))+'</option>').join('');
+ const options='<option value="">All sources</option>'+(dcas||[]).map(d=>'<option value="'+d.number+'">'+esc(d.name||('DCA '+d.number))+'</option>').join('');
  if(select.innerHTML!==options)select.innerHTML=options;
  select.value=matrixDcaFilter;
 }
