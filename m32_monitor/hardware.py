@@ -145,7 +145,9 @@ class HardwareMonitor:
                             addresses.extend((prefix + "/mix/%02d/on" % bus,
                                               prefix + "/mix/%02d/level" % bus))
                 for number in range(1, 9):
-                    addresses.extend(("/dca/%d/on" % number, "/dca/%d/fader" % number))
+                    addresses.extend(("/dca/%d/on" % number, "/dca/%d/fader" % number,
+                                      "/dca/%d/config/name" % number, "/dca/%d/config/icon" % number,
+                                      "/dca/%d/config/color" % number))
                 addresses.extend("/config/mute/%d" % number for number in range(1, 7))
                 addresses.extend(("/-prefs/dcamute", "/-prefs/hardmute"))
                 for number in range(1, 17):
