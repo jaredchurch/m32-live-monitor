@@ -136,6 +136,8 @@ td.osc-unhandled{color:#ffb2b2;background:#48282c}td.osc-system{color:#f4d28b;ba
 <h3>Missing and stale parameters</h3>
 <div class="catalogue-controls"><input id="diagnostic-address-filter" placeholder="Filter missing and stale OSC addresses (e.g. /ch/01/eq/)"></div>
 <div id="diagnostic-coverage" class="matrix-wrap"></div>
+<h3 style="margin-top:20px">Recent OSC responses <span class="muted">(last 5 per address)</span></h3>
+<div id="diagnostic-responses" class="matrix-wrap"></div>
 <h3 style="margin-top:20px">Recent diagnostic events</h3>
 <div class="catalogue-controls"><input id="diagnostic-event-search" placeholder="Search address or event detail"><select id="diagnostic-event-type"><option value="">All event types</option></select></div>
 <div id="diagnostic-events" class="matrix-wrap"></div>
@@ -241,6 +243,8 @@ function renderDiagnosticTables(){
  const rows=(data.missing||[]).map(a=>({address:a,status:'No response in current enquiry cycle',kind:'missing'})).concat((data.stale||[]).map(x=>({address:x.address,status:'Last response '+x.age_seconds+'s ago',kind:'stale'})));
  const filteredRows=rows.filter(x=>(!addressQuery||x.address.toLowerCase().includes(addressQuery)));
  document.querySelector('#diagnostic-coverage').innerHTML=filteredRows.length?'<table><thead><tr><th>OSC address</th><th>Condition</th></tr></thead><tbody>'+filteredRows.map(x=>'<tr><td>'+esc(x.address)+'</td><td>'+esc(x.status)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">'+(rows.length?'No parameters match these filters.':'No missing or stale parameters detected.')+'</div>';
+ const responseRows=(data.recent_responses||[]).filter(x=>!addressQuery||x.address.toLowerCase().includes(addressQuery));
+ document.querySelector('#diagnostic-responses').innerHTML=responseRows.length?'<table><thead><tr><th>OSC address</th><th>Recent values (newest first)</th></tr></thead><tbody>'+responseRows.map(x=>'<tr><td>'+esc(x.address)+'</td><td class="osc-detail">'+x.responses.map(r=>'<div>'+new Date(r.time*1000).toLocaleTimeString()+' · '+esc(typeof r.value==='object'?JSON.stringify(r.value):String(r.value))+'</div>').join('')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">'+((data.recent_responses||[]).length?'No response addresses match this filter.':'No valid OSC responses recorded yet.')+'</div>';
  const eventQuery=document.querySelector('#diagnostic-event-search').value.trim().toLowerCase();
  const eventType=document.querySelector('#diagnostic-event-type').value;
  const events=(data.events||[]).filter(e=>{
