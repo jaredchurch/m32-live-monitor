@@ -158,3 +158,33 @@ def test_favicon_is_served_and_linked(client):
     assert icon.status_code == 200
     assert icon.headers["content-type"].startswith("image/svg+xml")
     assert "<svg" in icon.text
+
+
+def test_channel_strip_api_exposes_dca_assignment_and_known_state(client):
+    from m32_monitor.main import state
+    state.channels[1].dca_mask = (1 << 0) | (1 << 3)
+    response = client.get("/api/channels")
+    assert response.status_code == 200
+    channel = next(item for item in response.json()
+                   if item["stripType"] == "channel" and item["number"] == 1)
+    assert channel["dcaNumbers"] == [1, 4]
+    assert channel["dcaAssignmentKnown"] is True
+    assert [item["name"] for item in channel["dcaLabels"]] == [
+        state.dcas[1]["name"], state.dcas[4]["name"]
+    ]
+
+
+def test_channel_strip_api_marks_hardware_dca_assignment_unknown():
+    from m32_monitor.main import channels, settings, state
+    original_mode = settings.mode
+    original_received = set(state.received)
+    try:
+        settings.mode = "hardware"
+        state.received.discard("/ch/01/grp/dca")
+        channel = next(item for item in channels()
+                       if item["stripType"] == "channel" and item["number"] == 1)
+        assert channel["dcaAssignmentKnown"] is False
+    finally:
+        settings.mode = original_mode
+        state.received.clear()
+        state.received.update(original_received)
