@@ -601,6 +601,9 @@ function activatePanel(panelId){
  if(!target||!target.classList.contains('panel'))return;
  document.querySelectorAll('.tab').forEach(link=>link.classList.toggle('active',link.dataset.panel===panelId));
  document.querySelectorAll('.panel').forEach(panel=>panel.classList.toggle('active',panel.id===panelId));
+ // Keep the selected view at the top, even when switching after scrolling
+ // deep into a long table or detail page.
+ window.scrollTo(0,window.scrollY+target.getBoundingClientRect().top);
 }
 
 const stripFamilyNames={ch:'Input channel',auxin:'Aux input',fxrtn:'FX return',bus:'Mix bus'};
