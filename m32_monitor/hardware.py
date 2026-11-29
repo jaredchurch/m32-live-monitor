@@ -20,6 +20,7 @@ class HardwareMonitor:
         self.sock = None
         self.diagnostics = OscDiagnostics(host)
         self.receiver = self.keepalive = self.query_task = None
+        self.refresh_requested = asyncio.Event()
 
     async def start(self):
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -182,7 +183,15 @@ class HardwareMonitor:
                 self.diagnostics.event("send_errors", exc, detail="parameter enquiry cycle")
                 logger.exception("M32 OSC enquiry failed")
             self.diagnostics.last_cycle_at = time.time()
-            await asyncio.sleep(SYNC_INTERVAL_SECONDS)
+            try:
+                await asyncio.wait_for(self.refresh_requested.wait(), timeout=SYNC_INTERVAL_SECONDS)
+                self.refresh_requested.clear()
+            except asyncio.TimeoutError:
+                pass
+
+    def request_full_refresh(self):
+        """Schedule an immediate full enquiry cycle after the current cycle."""
+        self.refresh_requested.set()
 
     def _complete_parameter_enquiries(self, addresses):
         """Include every schema-backed strip node in the hardware snapshot."""
