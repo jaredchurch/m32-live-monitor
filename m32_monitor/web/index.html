@@ -532,8 +532,8 @@ function eqSvg(c){
   const eqIndex=bands.slice(0,index).filter(item=>!item.isLowCut).length+1;
   return 'Band '+eqIndex+': '+frequency.toFixed(0)+' Hz · '+(gain>0?'+':'')+gain.toFixed(1)+' dB · Q '+q.toFixed(2);
  }):[];
- const tooltipLines=allValues.length?allValues.join('\\n'):'No EQ bands received';
- const tooltip='EQ values\\n'+tooltipLines;
+ const tooltipLines=allValues.length?allValues.join(String.fromCharCode(10)):'No EQ bands received';
+ const tooltip='EQ values'+String.fromCharCode(10)+tooltipLines;
  return '<div class="eq-display" data-tooltip="'+esc(tooltip)+'"><svg class="eq-mini" viewBox="0 0 140 52" role="img" aria-label="'+esc(tooltip)+'" title="'+esc(tooltip)+'"><title>'+esc(tooltip)+'</title><path d="M2 26H138" stroke="#667587" stroke-width="1" stroke-dasharray="2 2"/><path d="M2 6H138M2 46H138" stroke="#293440" stroke-width=".6"/><path d="M36 4V48M70 4V48M104 4V48" stroke="#293440" stroke-width=".6"/><path d="'+pts.join(' ')+'" fill="none" stroke="'+colour+'" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"'+dash+'/>'+bandMarkers+'</svg><div class="eq-caption"><span>20 Hz</span><span>'+(c.eqOn?'EQ ON':'EQ BYPASSED · SETTINGS')+'</span><span>20 kHz</span></div></div>';
 }
 function renderChannels(channels){
