@@ -134,7 +134,7 @@ td.osc-unhandled{color:#ffb2b2;background:#48282c}td.osc-system{color:#f4d28b;ba
  <div class="muted" style="margin-top:8px">Mode and listen-port changes are saved for the next restart. A console address change takes effect immediately when already in hardware mode. Hardware mode remains read-only.</div>
 </div>
 <div id="diagnostic-summary" class="summary"><div class="empty">Waiting for diagnostics…</div></div>
-<div class="catalogue-controls" style="margin:14px 0"><button id="diagnostic-export-csv" type="button">Export diagnostics CSV</button><button id="diagnostic-export-json" type="button">Export diagnostics JSON</button><input id="diagnostic-address-filter" style="min-width:min(100%,420px)" placeholder="Filter all diagnostics: OSC address, value, event or detail (e.g. /ch/01/eq/)"></div>
+<div class="catalogue-controls" style="margin:14px 0"><button id="diagnostic-start" type="button">Start recording</button><button id="diagnostic-pause" type="button" class="secondary">Pause recording</button><button id="diagnostic-clear" type="button" class="secondary">Clear diagnostics</button><button id="diagnostic-refresh" type="button">Refresh all console data</button><button id="diagnostic-export-csv" type="button">Export diagnostics CSV</button><button id="diagnostic-export-json" type="button">Export diagnostics JSON</button><input id="diagnostic-address-filter" style="min-width:min(100%,420px)" placeholder="Filter all diagnostics: OSC address, value, event or detail (e.g. /ch/01/eq/)"></div>
 <details class="catalogue-category" open>
  <summary>Missing and stale parameters</summary>
  <div class="catalogue-content"><div id="diagnostic-coverage" class="matrix-wrap"></div></div>
@@ -257,7 +257,7 @@ function renderDiagnostics(data){
  const summary=document.querySelector('#diagnostic-summary');
  if(!data.available){summary.innerHTML='<span class="pill">'+esc(data.mode||'simulator')+'</span><span class="pill">Hardware diagnostics are enabled in hardware mode</span>';document.querySelector('#diagnostic-coverage').innerHTML='';document.querySelector('#diagnostic-events').innerHTML='';return;}
  const c=data.counters||{};
- summary.innerHTML='<span class="pill">'+(data.online?'Console responding':'Console not responding')+'</span><span class="pill">Target '+esc(data.console_host)+':'+esc(data.console_port||10023)+'</span><span class="pill">'+data.received_count+' / '+data.expected_count+' enquiry responses'+(data.cycle_complete?'':' · enquiry burst running')+'</span><span class="pill">'+(!data.cycle_complete?'Sync in progress':(data.next_sync_in_seconds===null?'Waiting for first sync':'Next sync in '+Math.floor(data.next_sync_in_seconds/60)+':'+String(Math.floor(data.next_sync_in_seconds%60)).padStart(2,'0')))+'</span><span class="pill">'+data.missing_count+' missing this cycle</span><span class="pill">'+data.stale_count+' stale parameters</span>'+['send_errors','receive_errors','invalid_responses','unexpected_addresses','unexpected_peers','malformed_packets','dns_errors'].map(k=>'<span class="pill">'+esc(k.replaceAll('_',' '))+': '+(c[k]||0)+'</span>').join('');
+ summary.innerHTML='<span class="pill">Recording '+(data.recording===false?'paused':'active')+'</span><span class="pill">'+(data.online?'Console responding':'Console not responding')+'</span><span class="pill">Target '+esc(data.console_host)+':'+esc(data.console_port||10023)+'</span><span class="pill">'+data.received_count+' / '+data.expected_count+' enquiry responses'+(data.cycle_complete?'':' · enquiry burst running')+'</span><span class="pill">'+(!data.cycle_complete?'Sync in progress':(data.next_sync_in_seconds===null?'Waiting for first sync':'Next sync in '+Math.floor(data.next_sync_in_seconds/60)+':'+String(Math.floor(data.next_sync_in_seconds%60)).padStart(2,'0')))+'</span><span class="pill">'+data.missing_count+' missing this cycle</span><span class="pill">'+data.stale_count+' stale parameters</span>'+['send_errors','receive_errors','invalid_responses','unexpected_addresses','unexpected_peers','malformed_packets','dns_errors'].map(k=>'<span class="pill">'+esc(k.replaceAll('_',' '))+': '+(c[k]||0)+'</span>').join('');
  renderDiagnosticTables();
 }
 function renderDiagnosticTables(){
@@ -306,6 +306,24 @@ function exportDiagnostics(format){
 }
 document.querySelector('#diagnostic-export-csv').addEventListener('click',()=>exportDiagnostics('csv'));
 document.querySelector('#diagnostic-export-json').addEventListener('click',()=>exportDiagnostics('json'));
+async function diagnosticAction(path,buttonId){
+ const button=document.querySelector(buttonId);
+ button.disabled=true;
+ try{
+  const response=await fetch('/api/diagnostics/'+path,{method:'POST'});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(result.detail||'Request failed');
+  await refresh();
+ }catch(error){alert(error.message);}
+ finally{button.disabled=false;}
+}
+document.querySelector('#diagnostic-start').addEventListener('click',()=>diagnosticAction('start','#diagnostic-start'));
+document.querySelector('#diagnostic-pause').addEventListener('click',()=>diagnosticAction('pause','#diagnostic-pause'));
+document.querySelector('#diagnostic-clear').addEventListener('click',()=>{
+ if(confirm('Clear all captured diagnostics? Console monitoring will continue.'))diagnosticAction('clear','#diagnostic-clear');
+});
+document.querySelector('#diagnostic-refresh').addEventListener('click',()=>diagnosticAction('refresh','#diagnostic-refresh'));
+
 
 
 
