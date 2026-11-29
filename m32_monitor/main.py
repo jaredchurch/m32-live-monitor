@@ -360,6 +360,41 @@ def diagnostics():
     return {"mode": settings.mode, "available": True, "console_port": runtime.port,
             **runtime.diagnostics.snapshot(state.online)}
 
+@app.post("/api/diagnostics/pause")
+def pause_diagnostics():
+    """Pause diagnostic capture without stopping console monitoring."""
+    if settings.mode != "hardware" or not isinstance(runtime, HardwareMonitor):
+        raise HTTPException(status_code=409, detail="Diagnostics recording controls are only available in hardware mode")
+    runtime.diagnostics.recording = False
+    return {"recording": False, "message": "Diagnostics recording paused; console monitoring continues."}
+
+
+@app.post("/api/diagnostics/start")
+def start_diagnostics():
+    """Resume diagnostic capture."""
+    if settings.mode != "hardware" or not isinstance(runtime, HardwareMonitor):
+        raise HTTPException(status_code=409, detail="Diagnostics recording controls are only available in hardware mode")
+    runtime.diagnostics.recording = True
+    return {"recording": True, "message": "Diagnostics recording started."}
+
+
+@app.post("/api/diagnostics/clear")
+def clear_diagnostics():
+    """Clear captured diagnostics without changing console state or stopping monitoring."""
+    if settings.mode != "hardware" or not isinstance(runtime, HardwareMonitor):
+        raise HTTPException(status_code=409, detail="Diagnostics controls are only available in hardware mode")
+    runtime.diagnostics.clear()
+    return {"cleared": True, "recording": runtime.diagnostics.recording}
+
+
+@app.post("/api/diagnostics/refresh")
+def refresh_all_console_data():
+    """Request a full immediate console enquiry cycle."""
+    if settings.mode != "hardware" or not isinstance(runtime, HardwareMonitor):
+        raise HTTPException(status_code=409, detail="A full console refresh is only available in hardware mode")
+    runtime.request_full_refresh()
+    return {"requested": True, "message": "A full console refresh has been queued."}
+
 
 @app.get("/api/meters")
 def meters():
