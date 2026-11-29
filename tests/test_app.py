@@ -27,6 +27,30 @@ def test_home_page_loads(client):
     assert "eq-hover-table" in response.text
     assert "setting:'Low Cut'" in response.text
     assert "Type" in response.text and "Frequency" in response.text and "Q / Slope" in response.text
+    assert "STEREO LINKED" in response.text
+    assert "Pair tap point" in response.text
+    assert "Faders/mutes independent by console preference" in response.text
+
+
+def test_strip_detail_exposes_bus_pair_link_state(client):
+    channel = client.get("/api/strip/ch/1")
+    assert channel.status_code == 200
+    assert channel.json()["busLinks"]["1-2"]["known"] is True
+    assert "faderMuteLinked" in channel.json()
+
+    bus = client.get("/api/strip/bus/1")
+    assert bus.status_code == 200
+    assert bus.json()["busLinks"]["1-2"]["known"] is True
+
+
+def test_channels_api_exposes_mix_bus_pair_and_fader_link_preferences(client):
+    response = client.get("/api/channels")
+    assert response.status_code == 200
+    bus = next(item for item in response.json() if item["stripType"] == "bus" and item["number"] == 1)
+    assert bus["busPair"]["number"] == 1
+    assert bus["busPair"]["partner"] == 2
+    assert bus["busPair"]["known"] is True
+    assert bus["busPair"]["faderMuteKnown"] is True
 
 
 def test_dashboard_config_is_available_in_simulator_mode(client):
