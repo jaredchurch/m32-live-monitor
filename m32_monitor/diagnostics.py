@@ -19,8 +19,11 @@ class OscDiagnostics:
         self.last_cycle_at = None
         self.cycle_started_at = None
         self.last_error = None
+        self.recording = True
 
     def event(self, kind, message, address=None, detail=None):
+        if not self.recording:
+            return
         self.counters[kind] += 1
         item = {"time": time.time(), "kind": kind, "message": str(message), "address": address, "detail": detail}
         self.events.appendleft(item)
@@ -32,12 +35,24 @@ class OscDiagnostics:
         self.cycle_started_at = time.time()
 
     def received(self, address, value=None):
+        if not self.recording:
+            return
         received_at = time.time()
         if address in self.expected:
             self.cycle_received.add(address)
         self.last_received[address] = received_at
         self.response_history[address].appendleft({"time": received_at, "value": value})
         self.counters["valid_responses"] += 1
+
+    def clear(self):
+        """Clear captured diagnostics while retaining the current enquiry definition."""
+        self.cycle_received.clear()
+        self.last_received.clear()
+        self.response_history.clear()
+        self.counters.clear()
+        self.events.clear()
+        self.last_error = None
+        self.last_cycle_at = None
 
     def snapshot(self, online=False):
         now = time.time()
@@ -48,7 +63,7 @@ class OscDiagnostics:
             resolved = socket.gethostbyname(self.console_host)
         except OSError:
             resolved = None
-        return {"online": online, "console_host": self.console_host, "resolved_host": resolved,
+        return {"online": online, "recording": self.recording, "console_host": self.console_host, "resolved_host": resolved,
                 "expected_count": len(self.expected), "received_count": len(self.cycle_received), "cycle_complete": cycle_complete,
                 "missing_count": len(missing), "missing": missing, "stale_count": len(stale), "stale": stale,
                 "counters": dict(self.counters), "last_cycle_at": self.last_cycle_at,
