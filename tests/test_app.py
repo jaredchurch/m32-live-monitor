@@ -31,7 +31,7 @@ def test_home_page_loads(client):
     assert "Shared tap point" in response.text
     assert "send-pair-columns" in response.text
     assert "send-pair-shared" in response.text
-    assert "group.values.filter(item=>!['type','panFollow'].includes(item.name))" in response.text
+    assert "group.values.filter(item=>!['on','level','pan','type','panFollow'].includes(item.name))" in response.text
     assert "Faders/mutes independent by console preference" in response.text
 
 
