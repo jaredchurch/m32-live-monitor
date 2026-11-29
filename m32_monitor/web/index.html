@@ -44,7 +44,7 @@ h1{font-size:24px;margin:0}h2{font-size:17px;margin:0 0 12px}.muted{color:#9ca8b
 .dca-assignment .dca-chip{font-size:10px;font-weight:700;padding:3px 6px;border-radius:4px}
 .dca-none{color:#9ca8b6;background:#252d37;border:1px solid #3a4653;border-radius:4px;padding:3px 6px}
 .dca-check{color:#f4d28b;background:#493b20;border:1px solid #8a6b2d;border-radius:4px;padding:3px 6px}
-.eq-mini{width:100%;height:52px;display:block;margin-top:7px;background:#111820;border:1px solid #303b48;border-radius:5px}.eq-caption{font-size:10px}
+.eq-display{position:relative;margin-top:7px;height:58px}.eq-mini{width:100%;height:52px;display:block;background:#111820;border:1px solid #303b48;border-radius:5px}.channel .eq-display:hover .eq-mini,.channel .eq-display:focus-within .eq-mini{position:absolute;left:0;top:0;width:300%;height:156px;max-width:none;z-index:30;box-shadow:0 8px 24px #000b}.eq-caption{font-size:10px}
 .eq-caption{display:flex;justify-content:space-between;color:#8997a6;font-size:9px;margin-top:2px}
 .channel-head{display:flex;align-items:center;gap:9px;margin-bottom:14px}.swatch{width:10px;height:30px;border-radius:4px;background:var(--strip)}
 .name{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.number{font-size:11px;color:#9ca8b6;margin-top:3px}
@@ -521,13 +521,16 @@ function eqSvg(c){
  const dash=c.eqOn?'':' stroke-dasharray="4 2"';
  const bandMarkers=bands.map((band,index)=>{
   const frequency=Math.max(20,Math.min(20000,Number(band.frequency)||1000));
-  const gain=Number(band.gain)||0,q=Number(band.q)||1;
   const x=2+(Math.log(frequency/20)/Math.log(1000))*136;
   const y=26-response(frequency)*1.35;
-  const details='Band '+(index+1)+' · '+frequency.toFixed(0)+' Hz · '+gain.toFixed(1)+' dB · Q '+q.toFixed(2);
-  return '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="3.2" fill="'+colour+'" stroke="#17212b" stroke-width="1.2" tabindex="0" aria-label="'+esc(details)+'"><title>'+esc(details)+'</title></circle>';
+  return '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="3.2" fill="'+colour+'" stroke="#17212b" stroke-width="1.2"/>';
  }).join('');
- return '<svg class="eq-mini" viewBox="0 0 140 52" role="img" aria-label="Configured equaliser response '+(c.eqOn?'active':'bypassed')+'"><path d="M2 26H138" stroke="#667587" stroke-width="1" stroke-dasharray="2 2"/><path d="M2 6H138M2 46H138" stroke="#293440" stroke-width=".6"/><path d="M36 4V48M70 4V48M104 4V48" stroke="#293440" stroke-width=".6"/><path d="'+pts.join(' ')+'" fill="none" stroke="'+colour+'" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"'+dash+'/>'+bandMarkers+'</svg><div class="eq-caption"><span>20 Hz</span><span>'+(c.eqOn?'EQ ON':'EQ BYPASSED · SETTINGS')+'</span><span>20 kHz</span></div>';
+ const allValues=bands.length?bands.map((band,index)=>{
+  const frequency=Number(band.frequency)||1000,gain=Number(band.gain)||0,q=Number(band.q)||1;
+  return 'Band '+(index+1)+': '+frequency.toFixed(0)+' Hz, '+(gain>0?'+':'')+gain.toFixed(1)+' dB, Q '+q.toFixed(2);
+ }).join(' | '):'No EQ bands received';
+ const tooltip='EQ values · '+allValues;
+ return '<div class="eq-display"><svg class="eq-mini" viewBox="0 0 140 52" role="img" aria-label="'+esc(tooltip)+'" title="'+esc(tooltip)+'"><title>'+esc(tooltip)+'</title><path d="M2 26H138" stroke="#667587" stroke-width="1" stroke-dasharray="2 2"/><path d="M2 6H138M2 46H138" stroke="#293440" stroke-width=".6"/><path d="M36 4V48M70 4V48M104 4V48" stroke="#293440" stroke-width=".6"/><path d="'+pts.join(' ')+'" fill="none" stroke="'+colour+'" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"'+dash+'/>'+bandMarkers+'</svg><div class="eq-caption"><span>20 Hz</span><span>'+(c.eqOn?'EQ ON':'EQ BYPASSED · SETTINGS')+'</span><span>20 kHz</span></div></div>';
 }
 function renderChannels(channels){
  const root=document.querySelector('#channels');
