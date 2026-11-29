@@ -739,7 +739,7 @@ function groupVisual(group){
  if(group.name==='preamp')return preampVisual(group);
  if(group.name==='delay')return delayVisual(group);
  if(group.name==='mix')return mixVisual(group);
- if(/^mix\\/\\d{2}$/.test(group.name))return sendVisual(group);
+ if(/^mix\/\d{2}$/.test(group.name))return sendVisual(group);
  if(group.name==='gate/filter'||group.name==='dyn/filter')return filterVisual(group);
  if(group.name==='insert')return insertVisual(group);
  return '';
