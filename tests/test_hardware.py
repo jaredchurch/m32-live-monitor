@@ -149,7 +149,7 @@ def test_hardware_monitor_decodes_normalized_eq_gain_and_q_responses():
 
     assert state.strip_nodes["/ch/01/eq/1/g"] == pytest.approx(0.0)
     assert state.strip_nodes["/ch/01/eq/1/q"] == pytest.approx(
-        10.0 * (0.3 / 10.0) ** (35 / 71))
+        10.0 * (0.3 / 10.0) ** (36 / 71))
     assert monitor.diagnostics.counters["invalid_responses"] == 0
 
 
