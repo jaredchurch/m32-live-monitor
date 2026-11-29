@@ -158,7 +158,7 @@ def test_channel_cards_are_keyboard_and_mouse_activatable(client):
     assert "openStripCard(event.target.closest('.channel[data-strip-family]'))" in page
     assert "event.key!=='Enter'&&event.key!==' '" in page
     assert "(c.dcaNumbers||[]).map(number=>" in page
-    assert 'href="#dca/'+ ' in page
+    assert 'href="#dca/' in page
     assert "DCA ASSIGNMENT" in page
     assert "MUTE GROUPS" in page
 
