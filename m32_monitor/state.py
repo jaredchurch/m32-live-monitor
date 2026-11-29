@@ -387,13 +387,17 @@ class ConsoleState:
         if not address.startswith("/meters/") or not isinstance(blob, (bytes, bytearray)):
             return False
         payload = bytes(blob)
-        if len(payload) < 8:
+        # python-osc removes the OSC blob's big-endian length prefix while
+        # decoding the message. The remaining payload starts with the M32
+        # little-endian value count, followed by little-endian float32 values.
+        if len(payload) < 4:
             return False
-        byte_length = struct.unpack(">I", payload[:4])[0]
-        count = struct.unpack("<I", payload[4:8])[0]
-        if count > 512 or byte_length > len(payload) - 4 or 8 + count * 4 > len(payload):
+        count = struct.unpack("<I", payload[:4])[0]
+        if count < 1 or count > 512 or len(payload) != 4 + count * 4:
             return False
-        values = struct.unpack("<%df" % count, payload[8:8 + count * 4]) if count else ()
+        values = struct.unpack("<%df" % count, payload[4:]) 
+        if not all(math.isfinite(value) for value in values):
+            return False
         self.meters[address.rsplit("/", 1)[-1]] = {
             "values": [max(0.0, float(value)) for value in values],
             "received_at": time.time(),
