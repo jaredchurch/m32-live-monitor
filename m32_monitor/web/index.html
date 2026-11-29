@@ -52,13 +52,14 @@ h1{font-size:24px;margin:0}h2{font-size:17px;margin:0 0 12px}.muted{color:#9ca8b
 .fader-track span{display:block;height:100%;width:var(--level);background:#6ac18a}.footer{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:12px}
 .mute{color:#f18d8d}.open{color:#8bd5a5}.empty{padding:28px;border:1px dashed #46515e;border-radius:12px;color:#9ca8b6}
 .matrix-wrap{overflow:auto;border:1px solid #303b48;border-radius:10px;background:#171d25;max-height:75vh}
-.matrix-wrap table{font-size:10px;min-width:0;width:100%}.matrix-wrap th,.matrix-wrap td{padding:4px 3px}.matrix-wrap th:first-child,.matrix-wrap td:first-child{min-width:125px;max-width:150px}.matrix-wrap td.signal{min-width:42px;padding:3px 2px;font-size:9px}.matrix-source strong{display:block;max-width:142px;overflow:hidden;text-overflow:ellipsis}.matrix-head-label{display:block;max-width:76px;overflow:hidden;text-overflow:ellipsis}.matrix-fader{height:4px;margin:3px auto 0;min-width:24px;max-width:76px}
+.matrix-wrap table{font-size:10px;min-width:0;width:100%}.matrix-wrap th,.matrix-wrap td{padding:4px 3px}.matrix-wrap th:first-child,.matrix-wrap td:first-child{min-width:125px;max-width:150px}.matrix-wrap td.signal{width:18px;min-width:18px;max-width:18px;padding:3px 1px;font-size:0}.matrix-source strong{display:block;max-width:142px;overflow:hidden;text-overflow:ellipsis}.matrix-head-label{display:block;max-width:76px;overflow:hidden;text-overflow:ellipsis}.matrix-fader{height:4px;margin:3px auto 0;min-width:24px;max-width:76px}
 table{border-collapse:separate;border-spacing:0;min-width:100%;font-size:12px}
 th,td{padding:7px 6px;border-right:1px solid #303b48;border-bottom:1px solid #303b48;text-align:center;white-space:nowrap}
 thead th{position:sticky;top:0;background:#242e39;z-index:2;font-weight:650}
 th:first-child,td:first-child{position:sticky;left:0;text-align:left;background:#202832;z-index:1;min-width:175px}
 thead th:first-child{z-index:3;background:#2b3744}
 td.signal{min-width:78px;font-weight:700;cursor:help}
+.matrix-wrap td.signal{min-width:18px;width:18px;max-width:18px;height:18px;padding:2px;cursor:help}
 td.live{background:#173b2a;color:#9ce0b4}td.muted-cell{background:#48282c;color:#ffb2b2}
 td.zero-cell{background:#493b20;color:#f4d28b}td.unknown-cell{background:#333b45;color:#c4ccd5}
 .legend{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 14px;font-size:12px;color:#b6c0cb}
@@ -208,13 +209,10 @@ function renderMatrix(data){
  let live=0,blocked=0,zero=0,unknown=0;
  const head='<thead><tr><th>Source</th>'+dest.map(d=>{const level=Number(d.fader);return '<th><span class="matrix-head-label" title="'+esc(d.label)+'">'+esc(d.label)+'</span><div class="fader-track matrix-fader"><span style="--level:'+Math.round((Number.isFinite(level)?level:0)*100)+'%"></span></div></th>';}).join('')+'</tr></thead>';
  const body=rows.map(row=>{const sourceLevel=Number(row.fader);return '<tr><td class="matrix-source"><strong>'+({channel:'CH',aux:'AUX',fx_return:'FX'}[row.strip_type]||'CH')+String(row.number).padStart(2,'0')+' · '+esc(row.name)+'</strong><div class="fader-track matrix-fader"><span style="--level:'+Math.round((Number.isFinite(sourceLevel)?sourceLevel:0)*100)+'%"></span></div></td>'+dest.map(d=>{
-  const c=row.cells[d.id];if(!c){unknown++;return '<td class="signal unknown-cell" title="No state received">?</td>';}
-  if(!c.muted&&c.uncertain){unknown++;return '<td class="signal unknown-cell" title="'+esc((c.reasons||[]).map(describeReason).join('\\n'))+'">CHECK</td>'; }if(!c.muted){live++;return '<td class="signal live" title="Signal path available">OPEN</td>';}
+  const c=row.cells[d.id];if(!c){unknown++;return '<td class="signal unknown-cell" title="No state received"></td>';}
+  if(!c.muted&&c.uncertain){unknown++;return '<td class="signal unknown-cell" title="'+esc((c.reasons||[]).map(describeReason).join('\\n'))+'"></td>'; }if(!c.muted){live++;return '<td class="signal live" title="Signal path available"></td>';}
   const reasons=c.reasons||[],isZero=reasons.some(x=>x.endsWith('zero'));if(isZero)zero++;else blocked++;
-  const labels=reasons.map(describeReason),primary=labels[0]||'Muted';
-  let short=primary.replace('Channel ','').replace('Destination ','').replace(' switched off',' OFF').replace(' at zero',' ZERO').replace(' active',' ACTIVE');
-  if(labels.length>1)short+=' +'+(labels.length-1);
-  return '<td class="signal '+(isZero?'zero-cell':'muted-cell')+'" title="'+esc(labels.join('\n'))+'">'+esc(short)+'</td>';
+  return '<td class="signal '+(isZero?'zero-cell':'muted-cell')+'" title="'+esc(reasons.map(describeReason).join(' · '))+'"></td>';
  }).join('')+'</tr>';}).join('');
  document.querySelector('#matrix-table').innerHTML='<table>'+head+'<tbody>'+body+'</tbody></table>';
  document.querySelector('#matrix-summary').innerHTML='<span class="pill">'+rows.length+' / '+allRows.length+' visible channels</span><span class="pill">'+dest.length+' destinations</span><span class="pill">'+live+' open paths</span><span class="pill">'+blocked+' switched/muted paths</span><span class="pill">'+zero+' zero-fader paths</span><span class="pill">'+unknown+' awaiting state</span>';
@@ -230,12 +228,11 @@ function renderMatrixInputs(data){
  let live=0,blocked=0,zero=0,unknown=0;
  const head='<thead><tr><th>Source</th>'+dest.map(d=>{const level=Number(d.fader);return '<th><span class="matrix-head-label" title="'+esc(d.label)+'">'+esc(d.label)+'</span><div class="fader-track matrix-fader"><span style="--level:'+Math.round((Number.isFinite(level)?level:0)*100)+'%"></span></div></th>';}).join('')+'</tr></thead>';
  const body=rows.map(row=>{const sourceLevel=Number(row.fader);return '<tr><td class="matrix-source"><strong>'+esc(row.name)+'</strong><div class="fader-track matrix-fader"><span style="--level:'+Math.round((Number.isFinite(sourceLevel)?sourceLevel:0)*100)+'%"></span></div></td>'+dest.map(d=>{
-  const c=row.cells[d.id];if(!c){unknown++;return '<td class="signal unknown-cell">?</td>';}
-  if(!c.muted&&c.uncertain){unknown++;return '<td class="signal unknown-cell" title="'+esc((c.reasons||[]).map(describeReason).join('\\n'))+'">CHECK</td>';}
-  if(!c.muted){live++;return '<td class="signal live" title="Open route to Matrix">OPEN</td>';}
+  const c=row.cells[d.id];if(!c){unknown++;return '<td class="signal unknown-cell"></td>';}
+  if(!c.muted&&c.uncertain){unknown++;return '<td class="signal unknown-cell" title="'+esc((c.reasons||[]).map(describeReason).join('\\n'))+'"></td>';}
+  if(!c.muted){live++;return '<td class="signal live" title="Open route to Matrix"></td>';}
   const reasons=c.reasons||[],isZero=reasons.some(x=>x.endsWith('zero'));if(isZero)zero++;else blocked++;
-  const labels=reasons.map(describeReason),short=(labels[0]||'Muted').replace('Destination ','').replace(' at zero',' ZERO');
-  return '<td class="signal '+(isZero?'zero-cell':'muted-cell')+'" title="'+esc(labels.join('\\n'))+'">'+esc(short)+(labels.length>1?' +'+(labels.length-1):'')+'</td>';
+  return '<td class="signal '+(isZero?'zero-cell':'muted-cell')+'" title="'+esc(reasons.map(describeReason).join(' · '))+'"></td>';
  }).join('')+'</tr>';}).join('');
  document.querySelector('#matrix-input-table').innerHTML='<table>'+head+'<tbody>'+body+'</tbody></table>';
  document.querySelector('#matrix-input-summary').innerHTML='<span class="pill">'+rows.length+' / '+allRows.length+' Matrix sources</span><span class="pill">'+dest.length+' Matrix outputs</span><span class="pill">'+live+' open paths</span><span class="pill">'+blocked+' blocked paths</span><span class="pill">'+zero+' zero-fader paths</span><span class="pill">'+unknown+' awaiting state</span>';
