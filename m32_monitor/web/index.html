@@ -530,7 +530,7 @@ function eqSvg(c){
   const frequency=Number(band.frequency)||1000,gain=Number(band.gain)||0,q=Number(band.q)||1;
   if(band.isLowCut)return {setting:'Low Cut',type:'Low Cut',frequency:band.enabled?frequency.toFixed(0)+' Hz':'OFF',gain:'—',q:band.enabled?(Number(band.slope)||12)+' dB/oct':'—'};
   const eqIndex=bands.slice(0,index).filter(item=>!item.isLowCut).length+1;
-  const eqTypes={1:'Low Shelf',2:'Peaking EQ',3:'Peaking EQ',4:'High Shelf',5:'High Cut'};
+  const eqTypes={0:'Low Cut',1:'Low Shelf',2:'Peaking EQ',3:'Peaking EQ',4:'High Shelf',5:'High Cut'};
   const type=eqTypes[Number(band.type)]||'Unknown ('+String(band.type)+')';
   return {setting:'Band '+eqIndex,type,frequency:frequency.toFixed(0)+' Hz',gain:(gain>0?'+':'')+gain.toFixed(1)+' dB',q:q.toFixed(2)};
  });
