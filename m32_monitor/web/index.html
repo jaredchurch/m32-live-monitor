@@ -519,7 +519,15 @@ function eqSvg(c){
  }
  const colour=c.eqOn?'#78e0ad':'#e0b86b';
  const dash=c.eqOn?'':' stroke-dasharray="4 2"';
- return '<svg class="eq-mini" viewBox="0 0 140 52" role="img" aria-label="Configured equaliser response '+(c.eqOn?'active':'bypassed')+'"><path d="M2 26H138" stroke="#667587" stroke-width="1" stroke-dasharray="2 2"/><path d="M2 6H138M2 46H138" stroke="#293440" stroke-width=".6"/><path d="M36 4V48M70 4V48M104 4V48" stroke="#293440" stroke-width=".6"/><path d="'+pts.join(' ')+'" fill="none" stroke="'+colour+'" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"'+dash+'/></svg><div class="eq-caption"><span>20 Hz</span><span>'+(c.eqOn?'EQ ON':'EQ BYPASSED · SETTINGS')+'</span><span>20 kHz</span></div>';
+ const bandMarkers=bands.map((band,index)=>{
+  const frequency=Math.max(20,Math.min(20000,Number(band.frequency)||1000));
+  const gain=Number(band.gain)||0,q=Number(band.q)||1;
+  const x=2+(Math.log(frequency/20)/Math.log(1000))*136;
+  const y=26-response(frequency)*1.35;
+  const details='Band '+(index+1)+' · '+frequency.toFixed(0)+' Hz · '+gain.toFixed(1)+' dB · Q '+q.toFixed(2);
+  return '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="3.2" fill="'+colour+'" stroke="#17212b" stroke-width="1.2" tabindex="0" aria-label="'+esc(details)+'"><title>'+esc(details)+'</title></circle>';
+ }).join('');
+ return '<svg class="eq-mini" viewBox="0 0 140 52" role="img" aria-label="Configured equaliser response '+(c.eqOn?'active':'bypassed')+'"><path d="M2 26H138" stroke="#667587" stroke-width="1" stroke-dasharray="2 2"/><path d="M2 6H138M2 46H138" stroke="#293440" stroke-width=".6"/><path d="M36 4V48M70 4V48M104 4V48" stroke="#293440" stroke-width=".6"/><path d="'+pts.join(' ')+'" fill="none" stroke="'+colour+'" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"'+dash+'/>'+bandMarkers+'</svg><div class="eq-caption"><span>20 Hz</span><span>'+(c.eqOn?'EQ ON':'EQ BYPASSED · SETTINGS')+'</span><span>20 kHz</span></div>';
 }
 function renderChannels(channels){
  const root=document.querySelector('#channels');
