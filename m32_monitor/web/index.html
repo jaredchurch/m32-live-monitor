@@ -44,7 +44,7 @@ h1{font-size:24px;margin:0}h2{font-size:17px;margin:0 0 12px}.muted{color:#9ca8b
 .dca-assignment .dca-chip{font-size:10px;font-weight:700;padding:3px 6px;border-radius:4px}
 .dca-none{color:#9ca8b6;background:#252d37;border:1px solid #3a4653;border-radius:4px;padding:3px 6px}
 .dca-check{color:#f4d28b;background:#493b20;border:1px solid #8a6b2d;border-radius:4px;padding:3px 6px}
-.eq-display{position:relative;margin-top:7px;height:58px}.eq-mini{width:100%;height:52px;display:block;background:#111820;border:1px solid #303b48;border-radius:5px}.eq-hover-preview{position:fixed;z-index:9999;pointer-events:none;background:#111820;border:1px solid #526579;border-radius:7px;padding:5px;box-shadow:0 10px 30px #000d}.eq-hover-preview .eq-display{height:166px;margin:0}.eq-hover-preview .eq-mini{width:100%;height:156px}.eq-hover-preview .eq-caption{font-size:11px}.eq-caption{font-size:10px}
+.eq-display{position:relative;margin-top:7px;height:58px}.eq-mini{width:100%;height:52px;display:block;background:#111820;border:1px solid #303b48;border-radius:5px}.eq-hover-preview{position:fixed;z-index:99999;pointer-events:none;background:#111820;border:1px solid #526579;border-radius:8px;padding:9px;box-shadow:0 10px 30px #000d;display:block}.eq-hover-preview .eq-mini{display:block;width:100%;height:156px;margin:0}.eq-hover-preview .eq-caption{font-size:11px;margin-top:5px}.eq-hover-values{white-space:pre-line;font-size:12px;line-height:1.55;color:#e9edf2;border-top:1px solid #344454;margin-top:8px;padding:7px 3px 2px}.eq-caption{font-size:10px}
 .eq-caption{display:flex;justify-content:space-between;color:#8997a6;font-size:9px;margin-top:2px}
 .channel-head{display:flex;align-items:center;gap:9px;margin-bottom:14px}.swatch{width:10px;height:30px;border-radius:4px;background:var(--strip)}
 .name{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.number{font-size:11px;color:#9ca8b6;margin-top:3px}
@@ -527,10 +527,13 @@ function eqSvg(c){
  }).join('');
  const allValues=bands.length?bands.map((band,index)=>{
   const frequency=Number(band.frequency)||1000,gain=Number(band.gain)||0,q=Number(band.q)||1;
-  return 'Band '+(index+1)+': '+frequency.toFixed(0)+' Hz, '+(gain>0?'+':'')+gain.toFixed(1)+' dB, Q '+q.toFixed(2);
- }).join(' | '):'No EQ bands received';
- const tooltip='EQ values · '+allValues;
- return '<div class="eq-display"><svg class="eq-mini" viewBox="0 0 140 52" role="img" aria-label="'+esc(tooltip)+'" title="'+esc(tooltip)+'"><title>'+esc(tooltip)+'</title><path d="M2 26H138" stroke="#667587" stroke-width="1" stroke-dasharray="2 2"/><path d="M2 6H138M2 46H138" stroke="#293440" stroke-width=".6"/><path d="M36 4V48M70 4V48M104 4V48" stroke="#293440" stroke-width=".6"/><path d="'+pts.join(' ')+'" fill="none" stroke="'+colour+'" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"'+dash+'/>'+bandMarkers+'</svg><div class="eq-caption"><span>20 Hz</span><span>'+(c.eqOn?'EQ ON':'EQ BYPASSED · SETTINGS')+'</span><span>20 kHz</span></div></div>';
+  if(band.isLowCut)return 'Low Cut: '+frequency.toFixed(0)+' Hz · '+(Number(band.slope)||12)+' dB/oct';
+  const eqIndex=bands.slice(0,index).filter(item=>!item.isLowCut).length+1;
+  return 'Band '+eqIndex+': '+frequency.toFixed(0)+' Hz · '+(gain>0?'+':'')+gain.toFixed(1)+' dB · Q '+q.toFixed(2);
+ }):[];
+ const tooltipLines=allValues.length?allValues.join('\\n'):'No EQ bands received';
+ const tooltip='EQ values\\n'+tooltipLines;
+ return '<div class="eq-display" data-tooltip="'+esc(tooltip)+'"><svg class="eq-mini" viewBox="0 0 140 52" role="img" aria-label="'+esc(tooltip)+'" title="'+esc(tooltip)+'"><title>'+esc(tooltip)+'</title><path d="M2 26H138" stroke="#667587" stroke-width="1" stroke-dasharray="2 2"/><path d="M2 6H138M2 46H138" stroke="#293440" stroke-width=".6"/><path d="M36 4V48M70 4V48M104 4V48" stroke="#293440" stroke-width=".6"/><path d="'+pts.join(' ')+'" fill="none" stroke="'+colour+'" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"'+dash+'/>'+bandMarkers+'</svg><div class="eq-caption"><span>20 Hz</span><span>'+(c.eqOn?'EQ ON':'EQ BYPASSED · SETTINGS')+'</span><span>20 kHz</span></div></div>';
 }
 function renderChannels(channels){
  const root=document.querySelector('#channels');
@@ -655,7 +658,7 @@ async function loadStripDetail(family,number,linkedNumber){
    const lowCutOn=Boolean(preampValues.hpon);
    const lowCutSlope=[12,18,24][Number(preampValues.hpslope)]||12;
    const lowCutFrequency=Number(preampValues.hpf)||20;
-   const curveBands=lowCutAvailable&&lowCutOn?[{type:0,frequency:lowCutFrequency,gain:0,q:1,slope:lowCutSlope},...eqBands]:eqBands;
+   const curveBands=lowCutAvailable&&lowCutOn?[{type:0,frequency:lowCutFrequency,gain:0,q:1,slope:lowCutSlope,isLowCut:true},...eqBands]:eqBands;
    const lowCutSection=lowCutAvailable?'<section class="detail-section eq-lowcut"><h3>Low Cut · High-pass filter</h3><div class="detail-values"><div class="key">Status</div><div class="value">'+(lowCutOn?'ON':'OFF')+'</div><div class="key">Slope</div><div class="value">'+lowCutSlope+' dB/oct</div><div class="key">Cutoff frequency</div><div class="value">'+formatStripValue(lowCutFrequency)+' Hz</div></div></section>':'';
    const summary='<div class="detail-hero"><div><h2>'+esc(heading)+'</h2><div class="muted">Fader '+formatStripValue(strip.fader)+' · '+(strip.muted?'MUTED':'Not muted')+' · '+(item.mode==='simulator'?'Simulator values':'Hardware snapshot')+'</div><div class="muted">DCA: '+esc(dcas.join(', ')||'None')+' · Mute groups: '+esc(muteGroups.join(', ')||'None')+'</div></div><div>'+eqSvg({eqBands:curveBands,eqOn:eqOn||lowCutOn})+'</div></div>';
    const eqSection='<section class="detail-section"><h3>Equaliser</h3>'+lowCutSection+'<div class="detail-grid">'+item.groups.filter(g=>g.name.startsWith('eq/')).map(group=>{const rows=group.values.map(v=>{const label=stripFieldNames[v.name]||v.name;const value=v.display===null||v.display===undefined?formatStripValue(v.value):formatStripValue(v.display);return '<div class="key">'+esc(label)+'</div><div class="value">'+esc(value)+'</div>';}).join('');return '<section class="detail-section"><h3>Band '+group.name.split('/')[1]+'</h3><div class="detail-values">'+rows+'</div></section>';}).join('')+'</div></section>';
@@ -680,17 +683,23 @@ const channelsRoot=document.querySelector('#channels');
 channelsRoot.addEventListener('pointerover',event=>{
  const display=event.target.closest('.channel .eq-display');
  if(!display||display.contains(event.relatedTarget))return;
- if(eqHoverPreview)eqHoverPreview.remove();
+ if(eqHoverPreview){eqHoverPreview.remove();eqHoverPreview=null;}
  const rect=display.getBoundingClientRect();
+ const width=Math.min(Math.max(rect.width*3,420),window.innerWidth-24);
  eqHoverPreview=display.cloneNode(true);
  eqHoverPreview.classList.add('eq-hover-preview');
- const width=Math.min(rect.width*3,window.innerWidth-24),height=176;
- eqHoverPreview.style.width=width+'px';
- eqHoverPreview.style.height=height+'px';
+ eqHoverPreview.style.position='fixed';
  eqHoverPreview.style.left=Math.max(12,Math.min(rect.left,window.innerWidth-width-12))+'px';
- eqHoverPreview.style.top=Math.max(12,Math.min(rect.top-8,window.innerHeight-height-12))+'px';
+ eqHoverPreview.style.top=Math.max(12,Math.min(rect.top-8,window.innerHeight-230))+'px';
+ eqHoverPreview.style.width=width+'px';
+ eqHoverPreview.style.height='auto';
  const graph=eqHoverPreview.querySelector('.eq-mini');
- graph.style.width='100%';graph.style.height='156px';
+ graph.style.width='100%';
+ graph.style.height='156px';
+ const values=document.createElement('div');
+ values.className='eq-hover-values';
+ values.textContent=display.dataset.tooltip||'EQ values unavailable';
+ eqHoverPreview.appendChild(values);
  document.body.appendChild(eqHoverPreview);
 });
 channelsRoot.addEventListener('pointerout',event=>{
