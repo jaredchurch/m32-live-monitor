@@ -216,6 +216,14 @@ def channels():
             "mutedDcas": [n for n in assigned
                           if state.dca_mutes_enabled is True and not state.dcas[n]["on"]],
             "dcaMuteUnknown": [n for n in assigned if state.dca_mutes_enabled is None],
+            "busPair": {
+                "number": number if number % 2 else number - 1,
+                "partner": number + 1 if number % 2 else number - 1,
+                "linked": bool(state.config_links["buslink"].get("%d-%d" % (number if number % 2 else number - 1, number + 1 if number % 2 else number), 0)),
+                "known": (settings.mode == "simulator" or "/config/buslink/%d-%d" % (number if number % 2 else number - 1, number + 1 if number % 2 else number) in state.received),
+                "faderMuteLinked": bool(state.link_config["fdrmute"]),
+                "faderMuteKnown": (settings.mode == "simulator" or "/config/linkcfg/fdrmute" in state.received),
+            },
             "busMix": {
                 "stereo": bool(state.strip_nodes.get(prefix + "mix/st", 1)),
                 "pan": float(state.strip_nodes.get(prefix + "mix/pan", 0.0)),
@@ -326,8 +334,18 @@ def strip_detail(family: str, number: int):
     strip = collections[family][number]
     if hasattr(strip, "as_dict"):
         strip = strip.as_dict()
+    bus_links = {
+        pair: {
+            "linked": bool(value),
+            "known": settings.mode == "simulator" or "/config/buslink/" + pair in state.received,
+        }
+        for pair, value in state.config_links["buslink"].items()
+    }
     return {"family": family, "number": number, "strip": strip,
-            "groups": groups, "mode": settings.mode}
+            "groups": groups, "busLinks": bus_links,
+            "faderMuteLinked": bool(state.link_config["fdrmute"]),
+            "faderMuteLinkKnown": settings.mode == "simulator" or "/config/linkcfg/fdrmute" in state.received,
+            "mode": settings.mode}
 
 
 @app.get("/api/output-matrix")
