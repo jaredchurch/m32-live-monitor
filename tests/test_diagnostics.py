@@ -98,3 +98,42 @@ def test_diagnostics_reports_countdown_to_next_sync(monkeypatch):
 
     now[0] += 20
     assert diag.snapshot()["next_sync_in_seconds"] == 0
+
+
+def test_diagnostics_pause_stops_capture_and_resume_restarts_it():
+    diag = OscDiagnostics("192.0.2.10")
+    diag.recording = False
+    diag.event("invalid_responses", "ignored while paused", "/ch/01/eq/1/f")
+    diag.received("/ch/01/eq/1/f", 1200.0)
+    snapshot = diag.snapshot()
+    assert snapshot["recording"] is False
+    assert snapshot["counters"] == {}
+    assert snapshot["events"] == []
+    assert snapshot["recent_responses"] == []
+
+    diag.recording = True
+    diag.event("invalid_responses", "captured", "/ch/01/eq/1/f")
+    diag.received("/ch/01/eq/1/f", 1200.0)
+    snapshot = diag.snapshot()
+    assert snapshot["recording"] is True
+    assert snapshot["counters"]["invalid_responses"] == 1
+    assert snapshot["recent_responses"][0]["responses"][0]["value"] == 1200.0
+
+
+def test_diagnostics_clear_resets_capture_but_preserves_recording_and_expected():
+    diag = OscDiagnostics("192.0.2.10")
+    diag.begin_cycle(["/info", "/ch/01/eq/1/f"])
+    diag.received("/info", "OK")
+    diag.event("invalid_responses", "bad response", "/ch/01/eq/1/f")
+    diag.last_cycle_at = diag.cycle_started_at + 1
+
+    diag.clear()
+    snapshot = diag.snapshot()
+
+    assert snapshot["recording"] is True
+    assert snapshot["counters"] == {}
+    assert snapshot["events"] == []
+    assert snapshot["recent_responses"] == []
+    assert snapshot["last_cycle_at"] is None
+    assert snapshot["expected_count"] == 2
+    assert snapshot["received_count"] == 0
