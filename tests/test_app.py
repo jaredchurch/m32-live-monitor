@@ -121,6 +121,7 @@ def test_strip_detail_returns_all_known_processing_sections(client):
     state.strip_nodes["/ch/01/preamp/trim"] = 6.0
     state.strip_nodes["/ch/01/gate/on"] = 1
     state.strip_nodes["/ch/01/eq/2/g"] = -3.5
+    state.headamps[0]["phantom"] = 1
     response = client.get("/api/strip/ch/1")
     assert response.status_code == 200
     data = response.json()
@@ -131,6 +132,9 @@ def test_strip_detail_returns_all_known_processing_sections(client):
     assert groups["gate"]["on"]["display"] == "ON"
     assert groups["eq/2"]["g"]["value"] == -3.5
     assert "mix/01" in groups
+    assert data["headamp"]["source"] == "IN01"
+    assert data["headamp"]["phantom"] is True
+    assert data["headamp"]["phantomKnown"] is True
 
 
 def test_monitor_tabs_are_deep_linkable(client):

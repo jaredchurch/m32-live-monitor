@@ -342,8 +342,22 @@ def strip_detail(family: str, number: int):
         }
         for pair, value in state.config_links[link_family].items()
     }
+    headamp = None
+    if family == "ch" and 1 <= int(strip.get("source") or 0) <= 32:
+        # Input source IN01..IN32 selects the corresponding headamp slot.
+        # Headamp OSC indices are zero-based.
+        source_number = int(strip["source"])
+        headamp_index = source_number - 1
+        headamp_address = "/headamp/%03d/phantom" % headamp_index
+        headamp_state = state.headamps[headamp_index]
+        headamp = {
+            "index": headamp_index,
+            "source": state.source_label(source_number),
+            "phantom": bool(headamp_state["phantom"]),
+            "phantomKnown": settings.mode == "simulator" or headamp_address in state.received,
+        }
     return {"family": family, "number": number, "strip": strip,
-            "groups": groups, "busLinks": bus_links,
+            "groups": groups, "busLinks": bus_links, "headamp": headamp,
             "faderMuteLinked": bool(state.link_config["fdrmute"]),
             "faderMuteLinkKnown": settings.mode == "simulator" or "/config/linkcfg/fdrmute" in state.received,
             "mode": settings.mode}

@@ -199,6 +199,8 @@ def test_hardware_query_cycle_includes_every_eq_band_parameter():
     assert "/bus/01/eq/2/f" in addresses
     assert "/mtx/01/eq/2/g" in addresses
     assert "/main/st/eq/2/q" in addresses
+    assert "/headamp/000/phantom" in addresses
+    assert "/headamp/127/phantom" in addresses
     assert len(addresses) == len(set(addresses))
 
 

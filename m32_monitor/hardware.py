@@ -197,7 +197,10 @@ class HardwareMonitor:
         """Include every schema-backed strip node in the hardware snapshot."""
         # ConsoleState builds this map from the strip schemas for channels,
         # Aux/FX returns, buses, matrices and Main outputs.
-        return list(dict.fromkeys([*addresses, *self.state.strip_nodes]))
+        headamp_addresses = [
+            "/headamp/%03d/phantom" % number for number in range(128)
+        ]
+        return list(dict.fromkeys([*addresses, *self.state.strip_nodes, *headamp_addresses]))
 
     @staticmethod
     def _decode_osc_parameter_value(address, value):
