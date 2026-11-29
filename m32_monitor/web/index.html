@@ -210,12 +210,14 @@ function renderMatrix(data){
  const head='<thead><tr><th>Source</th>'+dest.map(d=>{const level=Number(d.fader);return '<th><span class="matrix-head-label" title="'+esc(d.label)+'">'+esc(d.label)+'</span><div class="fader-track matrix-fader"><span style="--level:'+Math.round((Number.isFinite(level)?level:0)*100)+'%"></span></div></th>';}).join('')+'</tr></thead>';
  const body=rows.map(row=>{const sourceLevel=Number(row.fader);return '<tr><td class="matrix-source"><strong title="'+esc(row.name)+'">'+({channel:'CH',aux:'AUX',fx_return:'FX'}[row.strip_type]||'CH')+String(row.number).padStart(2,'0')+' · '+esc(row.name)+'</strong><div class="fader-track matrix-fader"><span style="--level:'+Math.round((Number.isFinite(sourceLevel)?sourceLevel:0)*100)+'%"></span></div></td>'+dest.map(d=>{
   const c=row.cells[d.id];if(!c){unknown++;return '<td class="signal unknown-cell" title="No state received"></td>';}
-  const isBus=d.kind==='bus',sendLevel=Math.max(0,Math.min(1,Number(c.send_level)||0)),bar=isBus?'<span class="matrix-send-bar" title="'+sendTooltip+'"><span style="--level:'+Math.round(sendLevel*100)+'%"></span></span>':'';
-  const cellClass='signal '+(isBus?'bus-send ':'');\n  const sendTooltip='Send level: '+Math.round(sendLevel*100)+'%';
-  if(!c.muted&&c.uncertain){unknown++;return '<td class="'+cellClass+'unknown-cell" title="'+esc((c.reasons||[]).map(describeReason).join('\\n'))+'">'+bar+'</td>';}
+  const isBus=d.kind==='bus',sendLevel=Math.max(0,Math.min(1,Number(c.send_level)||0));
+  const sendTooltip='Send level: '+Math.round(sendLevel*100)+'%';
+  const bar=isBus?'<span class="matrix-send-bar" title="'+sendTooltip+'"><span style="--level:'+Math.round(sendLevel*100)+'%"></span></span>':'';
+  const cellClass='signal '+(isBus?'bus-send ':'');
+  if(!c.muted&&c.uncertain){unknown++;return '<td class="'+cellClass+'unknown-cell" title="'+esc((c.reasons||[]).map(describeReason).join('\\n')+(isBus?' · '+sendTooltip:''))+'">'+bar+'</td>';}
   if(!c.muted){live++;return '<td class="'+cellClass+'live" title="Signal path available'+(isBus?' · '+sendTooltip:'')+'">'+bar+'</td>';}
   const reasons=c.reasons||[],isZero=reasons.some(x=>x.endsWith('zero'));if(isZero)zero++;else blocked++;
-  return '<td class="'+cellClass+(isZero?'zero-cell':'muted-cell')+'" title="'+esc(reasons.map(describeReason).join(' · '))+'">'+bar+'</td>';
+  return '<td class="'+cellClass+(isZero?'zero-cell':'muted-cell')+'" title="'+esc(reasons.map(describeReason).join(' · ')+(isBus?' · '+sendTooltip:''))+'">'+bar+'</td>';
  }).join('')+'</tr>';}).join('');
  document.querySelector('#matrix-table').innerHTML='<table>'+head+'<tbody>'+body+'</tbody></table>';
  document.querySelector('#matrix-summary').innerHTML='<span class="pill">'+rows.length+' / '+allRows.length+' visible channels</span><span class="pill">'+dest.length+' destinations</span><span class="pill">'+live+' open paths</span><span class="pill">'+blocked+' switched/muted paths</span><span class="pill">'+zero+' zero-fader paths</span><span class="pill">'+unknown+' awaiting state</span>';
