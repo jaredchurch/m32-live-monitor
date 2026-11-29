@@ -108,6 +108,36 @@ def test_hardware_monitor_records_wrong_argument_type_for_expected_address():
     assert "/ch/01/mix/fader" not in state.received
 
 
+def test_hardware_monitor_decodes_m32_meter_blob_after_osc_header_is_removed():
+    import struct
+
+    state = ConsoleState()
+    monitor = HardwareMonitor(state, "192.0.2.10", 10023, "127.0.0.1", 10024)
+    values = (0.25, 0.5, 1.0, 2.0)
+    # OSC's own blob length prefix is added by OscMessageBuilder. The M32
+    # payload begins with a little-endian count, then little-endian float32s.
+    blob = struct.pack("<I4f", len(values), *values)
+
+    monitor._process_datagram(message("/meters/6", blob).dgram)
+
+    assert state.meters["6"]["values"] == pytest.approx(values)
+    assert monitor.diagnostics.counters["invalid_responses"] == 0
+    assert monitor.diagnostics.counters["valid_responses"] == 1
+
+
+def test_hardware_monitor_rejects_meter_blob_with_inconsistent_count():
+    import struct
+
+    state = ConsoleState()
+    monitor = HardwareMonitor(state, "192.0.2.10", 10023, "127.0.0.1", 10024)
+    blob = struct.pack("<I2f", 4, 0.25, 0.5)
+
+    monitor._process_datagram(message("/meters/6", blob).dgram)
+
+    assert "6" not in state.meters
+    assert monitor.diagnostics.counters["invalid_responses"] == 1
+
+
 def test_hardware_monitor_records_malformed_packet():
     state = ConsoleState()
     monitor = HardwareMonitor(state, "192.0.2.10", 10023, "127.0.0.1", 10024)
