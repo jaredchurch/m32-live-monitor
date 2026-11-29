@@ -122,6 +122,9 @@ def test_strip_detail_returns_all_known_processing_sections(client):
     state.strip_nodes["/ch/01/gate/on"] = 1
     state.strip_nodes["/ch/01/eq/2/g"] = -3.5
     state.headamps[0]["phantom"] = 1
+    from m32_monitor.main import state as console_state
+    console_state.channels[1].dca_mask = (1 << 0) | (1 << 3)
+    console_state.channels[1].mute_mask = (1 << 1) | (1 << 4)
     response = client.get("/api/strip/ch/1")
     assert response.status_code == 200
     data = response.json()
@@ -135,6 +138,10 @@ def test_strip_detail_returns_all_known_processing_sections(client):
     assert data["headamp"]["source"] == "IN01"
     assert data["headamp"]["phantom"] is True
     assert data["headamp"]["phantomKnown"] is True
+    assert data["groupAssignments"]["dcas"] == [1, 4]
+    assert data["groupAssignments"]["muteGroups"] == [2, 5]
+    assert data["groupAssignments"]["dcaKnown"] is True
+    assert data["groupAssignments"]["muteKnown"] is True
 
 
 def test_monitor_tabs_are_deep_linkable(client):
@@ -151,6 +158,9 @@ def test_channel_cards_are_keyboard_and_mouse_activatable(client):
     assert "openStripCard(event.target.closest('.channel[data-strip-family]'))" in page
     assert "event.key!=='Enter'&&event.key!==' '" in page
     assert "(c.dcaNumbers||[]).map(number=>" in page
+    assert 'href="#dca/'+ ' in page
+    assert "DCA ASSIGNMENT" in page
+    assert "MUTE GROUPS" in page
 
 
 def test_osc_catalogue_endpoint_lists_categories_and_commands(client):

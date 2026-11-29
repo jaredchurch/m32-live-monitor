@@ -356,8 +356,15 @@ def strip_detail(family: str, number: int):
             "phantom": bool(headamp_state["phantom"]),
             "phantomKnown": settings.mode == "simulator" or headamp_address in state.received,
         }
+    group_assignments = {
+        "dcas": [n for n in range(1, 9) if int(strip.get("dca_mask") or 0) & (1 << (n - 1))],
+        "muteGroups": [n for n in range(1, 7) if int(strip.get("mute_mask") or 0) & (1 << (n - 1))],
+        "dcaKnown": settings.mode == "simulator" or prefix + "grp/dca" in state.received,
+        "muteKnown": settings.mode == "simulator" or prefix + "grp/mute" in state.received,
+    }
     return {"family": family, "number": number, "strip": strip,
-            "groups": groups, "busLinks": bus_links, "headamp": headamp,
+            "groups": groups, "groupAssignments": group_assignments,
+            "busLinks": bus_links, "headamp": headamp,
             "faderMuteLinked": bool(state.link_config["fdrmute"]),
             "faderMuteLinkKnown": settings.mode == "simulator" or "/config/linkcfg/fdrmute" in state.received,
             "mode": settings.mode}
