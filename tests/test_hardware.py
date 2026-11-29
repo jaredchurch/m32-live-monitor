@@ -141,3 +141,11 @@ def test_hardware_query_cycle_includes_every_eq_band_parameter():
     assert "/mtx/01/eq/2/g" in addresses
     assert "/main/st/eq/2/q" in addresses
     assert len(addresses) == len(set(addresses))
+
+
+
+def test_hardware_monitor_can_queue_full_refresh():
+    monitor = HardwareMonitor(ConsoleState(), "192.0.2.10", 10023, "127.0.0.1", 10024)
+    assert not monitor.refresh_requested.is_set()
+    monitor.request_full_refresh()
+    assert monitor.refresh_requested.is_set()
