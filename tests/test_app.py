@@ -28,7 +28,7 @@ def test_home_page_loads(client):
     assert "setting:'Low Cut'" in response.text
     assert "Type" in response.text and "Frequency" in response.text and "Q / Slope" in response.text
     assert "STEREO LINKED" in response.text
-    assert "Pair tap point" in response.text
+    assert "Shared tap point" in response.text
     assert "send-pair-columns" in response.text
     assert "send-pair-shared" in response.text
     assert "Faders/mutes independent by console preference" in response.text
