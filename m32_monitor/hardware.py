@@ -1,6 +1,7 @@
 """Read-only OSC client for a physical M32 console."""
 import asyncio
 import logging
+import math
 import socket
 import time
 
@@ -200,6 +201,30 @@ class HardwareMonitor:
         return list(dict.fromkeys([*addresses, *self.state.strip_nodes]))
 
     @staticmethod
+    def _decode_osc_parameter_value(address, value):
+        """Convert normalized X32/M32 EQ floats to their engineering values."""
+        parts = address.strip("/").split("/")
+        if (len(parts) < 5 or parts[-3] != "eq"
+                or parts[-1] not in ("f", "g", "q")
+                or isinstance(value, bool) or not isinstance(value, (int, float))):
+            return value
+        normalized = float(value)
+        if not 0.0 <= normalized <= 1.0:
+            return value
+        field_name = parts[-1]
+        if field_name == "f":
+            # EQ frequency is log-scaled from 20 Hz to 20 kHz over 201 values.
+            index = round(normalized * 200)
+            return 20.0 * (20000.0 / 20.0) ** (index / 200.0)
+        if field_name == "g":
+            # EQ gain is linear from -15 dB to +15 dB in 0.25 dB steps.
+            index = round(normalized * 120)
+            return -15.0 + index * 0.25
+        # EQ Q is log-scaled from 10.0 down to 0.3 over 72 values.
+        index = round(normalized * 71)
+        return 10.0 * (0.3 / 10.0) ** (index / 71.0)
+
+    @staticmethod
     def _response_format_error(address, params):
         """Return a reason when OSC argument shape/type is implausible."""
         if address == "/info":
@@ -246,6 +271,7 @@ class HardwareMonitor:
                                                {"values": repr(message.params), "types": [type(x).__name__ for x in message.params]})
                         continue
                     value = message.params if message.address.startswith("/fx/") or "/insert" in message.address else message.params[0]
+                    value = self._decode_osc_parameter_value(message.address, value)
                     if self.state.update(message.address, value):
                         self.diagnostics.received(message.address, value)
                         self.state.mark_seen()
