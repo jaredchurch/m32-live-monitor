@@ -302,3 +302,23 @@ def test_matrix_input_rows_include_bus_and_main_dca_membership():
     assert bus["name"] == "Drum Monitor"
     assert bus["dca_numbers"] == [4]
     assert main["dca_numbers"] == [2]
+
+
+def test_output_matrix_exposes_individual_dca_and_mute_group_known_states():
+    state = ConsoleState()
+    state.mode = "hardware"
+    state.received.clear()
+    data = state.output_matrix()
+    assert len(data["dcas"]) == 8
+    assert data["dcas"][0]["known"] == {"on": False, "fader": False}
+    assert len(data["mute_groups"]) == 6
+    assert data["mute_groups"][0]["known"] is False
+
+    state.update("/dca/1/on", 0)
+    state.update("/dca/1/fader", 0.65)
+    state.update("/config/mute/1", 1)
+    data = state.output_matrix()
+    assert data["dcas"][0]["known"] == {"on": True, "fader": True}
+    assert data["dcas"][0]["on"] is False
+    assert data["mute_groups"][0]["known"] is True
+    assert data["mute_groups"][0]["muted"] is True

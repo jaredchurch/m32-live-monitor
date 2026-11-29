@@ -1560,8 +1560,13 @@ class ConsoleState:
                          "strip_type": "fx_return" if prefix.startswith("/fxrtn/") else "aux" if prefix.startswith("/auxin/") else "channel",
                          "cells": cells})
         return {"destinations": destinations, "channels": rows,
-                "dcas": list(self.dcas.values()),
-                "mute_groups": [{"number": n, "muted": active} for n, active in self.mute_groups.items()],
+                "dcas": [{**d, "known": {
+                    "on": self.mode != "hardware" or self._known("/dca/%d/on" % d["number"]),
+                    "fader": self.mode != "hardware" or self._known("/dca/%d/fader" % d["number"]),
+                }} for d in self.dcas.values()],
+                "mute_groups": [{"number": n, "muted": active,
+                                 "known": self.mode != "hardware" or self._known("/config/mute/%d" % n)}
+                                for n, active in self.mute_groups.items()],
                 "dca_mutes_enabled": self.dca_mutes_enabled,
                 "hard_mutes_enabled": self.hard_mutes_enabled}
 
