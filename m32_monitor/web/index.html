@@ -601,9 +601,9 @@ function activatePanel(panelId){
  if(!target||!target.classList.contains('panel'))return;
  document.querySelectorAll('.tab').forEach(link=>link.classList.toggle('active',link.dataset.panel===panelId));
  document.querySelectorAll('.panel').forEach(panel=>panel.classList.toggle('active',panel.id===panelId));
- // Keep the selected view at the top, even when switching after scrolling
- // deep into a long table or detail page.
- window.scrollTo(0,window.scrollY+target.getBoundingClientRect().top);
+ // Navigation always starts at the top of the page, not merely at the
+ // top of the selected panel (which can sit below the header and tabs).
+ window.scrollTo(0,0);
 }
 
 const stripFamilyNames={ch:'Input channel',auxin:'Aux input',fxrtn:'FX return',bus:'Mix bus'};
@@ -677,7 +677,11 @@ function routeHash(){
  else if(match){activatePanel('strip-panel');loadStripDetail(match[1],Number(match[2]),match[3]?Number(match[3]):null);}
  else activatePanel(hash||'matrix');
 }
-document.querySelectorAll('.tab').forEach(link=>link.addEventListener('click',()=>activatePanel(link.dataset.panel)));
+document.querySelectorAll('.tab').forEach(link=>link.addEventListener('click',event=>{
+ event.preventDefault();
+ activatePanel(link.dataset.panel);
+ history.replaceState(null,'','#'+link.dataset.panel);
+}));
 window.addEventListener('hashchange',routeHash);
 routeHash();
 async function refresh(){try{
