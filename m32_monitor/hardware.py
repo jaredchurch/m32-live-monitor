@@ -1,7 +1,6 @@
 """Read-only OSC client for a physical M32 console."""
 import asyncio
 import logging
-import math
 import socket
 import time
 
