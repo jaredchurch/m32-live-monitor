@@ -528,9 +528,11 @@ function eqSvg(c){
  }).join('');
  const tooltipRows=bands.map((band,index)=>{
   const frequency=Number(band.frequency)||1000,gain=Number(band.gain)||0,q=Number(band.q)||1;
-  if(band.isLowCut)return {setting:'Low Cut',frequency:band.enabled?frequency.toFixed(0)+' Hz':'OFF',gain:'—',q:band.enabled?(Number(band.slope)||12)+' dB/oct':'—'};
+  if(band.isLowCut)return {setting:'Low Cut',type:'Low Cut',frequency:band.enabled?frequency.toFixed(0)+' Hz':'OFF',gain:'—',q:band.enabled?(Number(band.slope)||12)+' dB/oct':'—'};
   const eqIndex=bands.slice(0,index).filter(item=>!item.isLowCut).length+1;
-  return {setting:'Band '+eqIndex,frequency:frequency.toFixed(0)+' Hz',gain:(gain>0?'+':'')+gain.toFixed(1)+' dB',q:q.toFixed(2)};
+  const eqTypes={1:'Low Shelf',2:'Peaking EQ',3:'Peaking EQ',4:'High Shelf',5:'High Cut'};
+  const type=eqTypes[Number(band.type)]||'Unknown ('+String(band.type)+')';
+  return {setting:'Band '+eqIndex,type,frequency:frequency.toFixed(0)+' Hz',gain:(gain>0?'+':'')+gain.toFixed(1)+' dB',q:q.toFixed(2)};
  });
  const tooltip=JSON.stringify(tooltipRows);
  return '<div class="eq-display" data-tooltip="'+esc(tooltip)+'"><svg class="eq-mini" viewBox="0 0 140 52" role="img" aria-label="Equaliser response curve" title="Hover for EQ settings"><title>Equaliser response curve</title><path d="M2 26H138" stroke="#667587" stroke-width="1" stroke-dasharray="2 2"/><path d="M2 6H138M2 46H138" stroke="#293440" stroke-width=".6"/><path d="M36 4V48M70 4V48M104 4V48" stroke="#293440" stroke-width=".6"/><path d="'+pts.join(' ')+'" fill="none" stroke="'+colour+'" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"'+dash+'/>'+bandMarkers+'</svg><div class="eq-caption"><span>20 Hz</span><span>'+(c.eqOn?'EQ ON':'EQ BYPASSED · SETTINGS')+'</span><span>20 kHz</span></div></div>';
@@ -811,7 +813,7 @@ document.addEventListener('pointerover',event=>{
  values.className='eq-hover-values';
  let rows=[];
  try{rows=JSON.parse(display.dataset.tooltip||'[]');}catch(_error){}
- values.innerHTML='<div class="eq-hover-title">EQ settings</div><table class="eq-hover-table"><thead><tr><th>Setting</th><th>Frequency</th><th>Gain</th><th>Q / Slope</th></tr></thead><tbody>'+(rows.length?rows.map(row=>'<tr><td>'+esc(row.setting)+'</td><td>'+esc(row.frequency)+'</td><td>'+esc(row.gain)+'</td><td>'+esc(row.q)+'</td></tr>').join(''):'<tr><td colspan="4">No EQ settings received</td></tr>')+'</tbody></table>';
+ values.innerHTML='<div class="eq-hover-title">EQ settings</div><table class="eq-hover-table"><thead><tr><th>Setting</th><th>Type</th><th>Frequency</th><th>Gain</th><th>Q / Slope</th></tr></thead><tbody>'+(rows.length?rows.map(row=>'<tr><td>'+esc(row.setting)+'</td><td>'+esc(row.type||'Unknown')+'</td><td>'+esc(row.frequency)+'</td><td>'+esc(row.gain)+'</td><td>'+esc(row.q)+'</td></tr>').join(''):'<tr><td colspan="5">No EQ settings received</td></tr>')+'</tbody></table>';
  eqHoverPreview.appendChild(values);
  document.body.appendChild(eqHoverPreview);
 });
