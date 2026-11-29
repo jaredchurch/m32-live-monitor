@@ -124,6 +124,35 @@ def test_hardware_monitor_rejects_unexpected_peer():
     assert monitor.diagnostics.counters["unexpected_peers"] == 1
     assert state.last_seen is None
 
+
+def test_hardware_monitor_decodes_normalized_eq_frequency_response():
+    state = ConsoleState()
+    monitor = HardwareMonitor(state, "192.0.2.10", 10023, "127.0.0.1", 10024)
+    address = "/main/st/eq/6/f"
+    monitor.diagnostics.begin_cycle([address])
+
+    monitor._process_datagram(message(address, 0.9).dgram)
+
+    assert state.strip_nodes[address] == pytest.approx(20.0 * (20000.0 / 20.0) ** 0.9)
+    assert address in state.received
+    assert monitor.diagnostics.counters["invalid_responses"] == 0
+    assert monitor.diagnostics.response_history[address][0]["value"] == pytest.approx(
+        state.strip_nodes[address])
+
+
+def test_hardware_monitor_decodes_normalized_eq_gain_and_q_responses():
+    state = ConsoleState()
+    monitor = HardwareMonitor(state, "192.0.2.10", 10023, "127.0.0.1", 10024)
+
+    monitor._process_datagram(message("/ch/01/eq/1/g", 0.5).dgram)
+    monitor._process_datagram(message("/ch/01/eq/1/q", 0.5).dgram)
+
+    assert state.strip_nodes["/ch/01/eq/1/g"] == pytest.approx(0.0)
+    assert state.strip_nodes["/ch/01/eq/1/q"] == pytest.approx(
+        10.0 * (0.3 / 10.0) ** (35 / 71))
+    assert monitor.diagnostics.counters["invalid_responses"] == 0
+
+
 def test_hardware_query_cycle_includes_every_eq_band_parameter():
     monitor = HardwareMonitor(ConsoleState(), "192.0.2.10", 10023, "127.0.0.1", 10024)
 
