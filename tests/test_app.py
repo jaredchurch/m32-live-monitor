@@ -26,7 +26,7 @@ def test_home_page_loads(client):
     assert "eq-lowcut" not in response.text
     assert "eq-hover-table" in response.text
     assert "setting:'Low Cut'" in response.text
-    assert "Frequency" in response.text and "Q / Slope" in response.text
+    assert "Type" in response.text and "Frequency" in response.text and "Q / Slope" in response.text
 
 
 def test_dashboard_config_is_available_in_simulator_mode(client):
