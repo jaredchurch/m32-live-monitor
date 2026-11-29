@@ -50,7 +50,9 @@ def test_meter_blob_decodes_count_and_little_endian_float_values():
     from m32_monitor.state import ConsoleState
 
     state = ConsoleState()
-    payload = struct.pack(">I", 12) + struct.pack("<I", 2) + struct.pack("<ff", 0.25, 0.75)
+    # update_meter receives the blob payload after python-osc has removed
+    # the OSC blob length prefix; the M32 data itself starts with a LE count.
+    payload = struct.pack("<I", 2) + struct.pack("<ff", 0.25, 0.75)
     assert state.update_meter("/meters/0", payload)
     stream = state.meters_snapshot()["streams"][0]
     assert stream["id"] == "0"
