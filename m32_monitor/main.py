@@ -216,6 +216,25 @@ def channels():
             "mutedDcas": [n for n in assigned
                           if state.dca_mutes_enabled is True and not state.dcas[n]["on"]],
             "dcaMuteUnknown": [n for n in assigned if state.dca_mutes_enabled is None],
+            "busMix": {
+                "stereo": bool(state.strip_nodes.get(prefix + "mix/st", 1)),
+                "pan": float(state.strip_nodes.get(prefix + "mix/pan", 0.0)),
+                "mono": bool(state.strip_nodes.get(prefix + "mix/mono", 0)),
+                "monoLevel": float(state.strip_nodes.get(prefix + "mix/mlevel", 0.75)),
+            },
+            "matrixSends": [
+                {
+                    "number": matrix,
+                    "on": bool(bus.get("matrix_sends", {}).get(
+                        matrix, {"on": True, "level": 0.0})["on"]),
+                    "level": float(bus.get("matrix_sends", {}).get(
+                        matrix, {"on": True, "level": 0.0})["level"]),
+                    "known": (settings.mode == "simulator" or (
+                        state._known(prefix + "mix/%02d/on" % matrix) and
+                        state._known(prefix + "mix/%02d/level" % matrix))),
+                }
+                for matrix in range(1, 7)
+            ],
             "eqOn": bool(state.strip_nodes.get(prefix + "eq/on", 0)),
             "eqBands": [{"number": band,
                          "type": state.strip_nodes.get(prefix + "eq/%d/type" % band, 2),
