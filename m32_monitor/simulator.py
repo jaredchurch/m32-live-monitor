@@ -304,8 +304,9 @@ class Simulator:
 
     @staticmethod
     def _meter_blob(count):
-        payload = struct.pack("<I", count) + struct.pack("<%df" % count, *([0.0] * count))
-        return struct.pack(">I", len(payload)) + payload
+        # The OSC encoder adds the blob's big-endian length prefix. The
+        # application payload itself starts with the little-endian value count.
+        return struct.pack("<I", count) + struct.pack("<%df" % count, *([0.0] * count))
 
     def _batch_response(self, client, subscription):
         blob = self._meter_blob(subscription["count"])
