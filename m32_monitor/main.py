@@ -334,12 +334,13 @@ def strip_detail(family: str, number: int):
     strip = collections[family][number]
     if hasattr(strip, "as_dict"):
         strip = strip.as_dict()
+    link_family = "mtxlink" if family == "bus" else "buslink"
     bus_links = {
         pair: {
             "linked": bool(value),
-            "known": settings.mode == "simulator" or "/config/buslink/" + pair in state.received,
+            "known": settings.mode == "simulator" or "/config/" + link_family + "/" + pair in state.received,
         }
-        for pair, value in state.config_links["buslink"].items()
+        for pair, value in state.config_links[link_family].items()
     }
     return {"family": family, "number": number, "strip": strip,
             "groups": groups, "busLinks": bus_links,
