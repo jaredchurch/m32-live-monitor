@@ -374,9 +374,8 @@ def test_batchsubscribe_returns_protocol_meter_blob():
     assert response.address == "/meters/0"
     blob = response.params[0]
     assert isinstance(blob, bytes)
-    assert struct.unpack(">I", blob[:4])[0] == len(blob) - 4
-    assert struct.unpack("<I", blob[4:8])[0] == 70
-    assert len(blob) == 8 + 70 * 4
+    assert struct.unpack("<I", blob[:4])[0] == 70
+    assert len(blob) == 4 + 70 * 4
 
 
 def test_batchsubscribe_validates_meter_arguments():
@@ -433,9 +432,8 @@ def test_m32_edit_batchsubscribe_meter_stream_shapes(path, first, second, count)
     response = OscMessage(simulator.transport.sent[-1][0])
     assert response.address == path
     blob = response.params[0]
-    assert struct.unpack(">I", blob[:4])[0] == len(blob) - 4
-    assert struct.unpack("<I", blob[4:8])[0] == count
-    assert len(blob) == 8 + count * 4
+    assert struct.unpack("<I", blob[:4])[0] == count
+    assert len(blob) == 4 + count * 4
 
 
 
