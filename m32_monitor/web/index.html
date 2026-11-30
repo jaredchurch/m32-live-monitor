@@ -169,7 +169,8 @@ td.osc-unhandled{color:#ffb2b2;background:#48282c}td.osc-system{color:#f4d28b;ba
 <label>Response delay <select id="sim-response-delay"><option value="0">0 ms (current)</option><option value="10">10 ms</option><option value="25">25 ms</option><option value="50">50 ms</option><option value="100">100 ms</option></select></label>
 <button id="sim-load">Load scenario</button><button id="sim-export-csv">Export filtered CSV</button><button id="sim-export-json">Export filtered JSON</button><button id="sim-export-all-csv">Export whole log CSV</button><button id="sim-export-all-json">Export whole log JSON</button><button id="sim-pause" type="button">Pause logging</button><button id="sim-clear">Clear log</button>
 <label>Filter <input id="sim-filter" placeholder="OSC address or detail"></label>
-<label class="sim-check"><input type="checkbox" id="sim-exceptions-only"> Exceptions only</label>
+<label class="sim-check"><input type="checkbox" id="sim-capture-exceptions-only"> Capture exceptions only</label>
+<label class="sim-check"><input type="checkbox" id="sim-exceptions-only"> Show exceptions only</label>
 </div>
 <div id="sim-summary" class="summary"><span class="pill">Waiting for simulator…</span></div>
 <div id="sim-log" class="matrix-wrap"><div class="empty">No simulator messages recorded yet.</div></div>
@@ -421,7 +422,8 @@ async function renderSimulatorLogs(){
   const counts=data.counts||{},events=data.events||[];
   document.querySelector('#sim-pause').textContent=data.logging_paused?'Resume logging':'Pause logging';
   document.querySelector('#sim-response-delay').value=String(data.response_delay_ms||0);
-  summary.innerHTML='<span class="pill">UDP '+esc(data.host)+':'+data.port+'</span><span class="pill">'+data.clients.length+' M32-Edit/client endpoint(s)</span><span class="pill">'+data.event_count+' total messages</span><span class="pill">'+(data.logging_paused?'LOGGING PAUSED':'Logging active')+'</span><span class="pill">Showing '+events.length+' '+(exceptionsOnly?'exceptions':'messages')+'</span><span class="pill">'+(counts.in||0)+' inbound</span><span class="pill">'+(counts.out||0)+' outbound</span><span class="pill">'+(counts.unhandled_get||0)+' unhandled GET</span><span class="pill">'+(counts.unhandled_set||0)+' unhandled SET</span><span class="pill">'+(counts.malformed||0)+' malformed</span>';
+  document.querySelector('#sim-capture-exceptions-only').checked=!!data.capture_exceptions_only;
+  summary.innerHTML='<span class="pill">UDP '+esc(data.host)+':'+data.port+'</span><span class="pill">'+data.clients.length+' M32-Edit/client endpoint(s)</span><span class="pill">'+data.event_count+' captured messages</span><span class="pill">'+(data.retained_non_exception_events||0)+' regular / '+(data.retained_exceptions||0)+' exceptions retained</span><span class="pill">'+(data.logging_paused?'LOGGING PAUSED':data.capture_exceptions_only?'EXCEPTIONS ONLY':'Logging all events')+'</span><span class="pill">Showing '+events.length+' '+(exceptionsOnly?'exceptions':'messages')+'</span><span class="pill">'+(counts.in||0)+' inbound</span><span class="pill">'+(counts.out||0)+' outbound</span><span class="pill">'+(counts.unhandled_get||0)+' unhandled GET</span><span class="pill">'+(counts.unhandled_set||0)+' unhandled SET</span><span class="pill">'+(counts.malformed||0)+' malformed</span>';
   root.innerHTML=events.length?'<table><thead><tr><th>#</th><th>Time</th><th>Direction</th><th>Result</th><th>OSC address</th><th>Arguments / detail</th><th>Peer</th></tr></thead><tbody>'+events.slice().reverse().map(e=>{
    const bad=e.outcome.startsWith('unhandled')||e.outcome==='malformed'||e.outcome==='send_error';
    const system=e.direction==='system'||e.outcome==='scenario_loaded';
@@ -480,6 +482,11 @@ document.querySelector('#sim-clear').addEventListener('click',async()=>{
 });
 document.querySelector('#sim-filter').addEventListener('input',renderSimulatorLogs);
 document.querySelector('#sim-exceptions-only').addEventListener('change',renderSimulatorLogs);
+document.querySelector('#sim-capture-exceptions-only').addEventListener('change',async event=>{
+ const response=await fetch('/api/simulator/logs/exceptions-only?enabled='+event.target.checked,{method:'POST'});
+ if(!response.ok){event.target.checked=!event.target.checked;alert('Could not change simulator capture mode.');return;}
+ await renderSimulatorLogs();
+});
 loadSimulatorControls();
 
 function renderRouting(data){
