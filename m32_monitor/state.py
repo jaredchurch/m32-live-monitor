@@ -239,6 +239,9 @@ class ConsoleState:
         self.mode = "simulator"
         self.routing = RoutingState()
         self.meters = {}
+        # Console UI status feedback reported by M32-Edit; these are not audio parameters.
+        self.console_status = {"/-stat/selidx": 0, "/-stat/screen/screen": 0,
+                               "/-stat/screen/CHAN/page": 0}
         self.preferences = {"rta/visibility": 0, "rta/gain": 0.0, "rta/autogain": 0, "rta/source": 0, "rta/pos": 0, "rta/mode": 0, "rta/options": 0, "rta/det": 0, "rta/decay": 0.0, "rta/peakhold": 0}
         self.rta_status = {"rtamodeeq": 0, "rtamodegeq": 0, "rtaeqpre": 0, "rtageqpost": 0, "rtasource": 0}
         # X-Live! recorder status. Defaults describe no mounted SD cards and no session.
@@ -424,6 +427,14 @@ class ConsoleState:
             self.received.add(address)
             return True
         if not address.startswith(("/config/solo/", "/config/talk/", "/config/userrout/", "/fx/", "/outputs/main/", "/outputs/aux/", "/outputs/p16/", "/outputs/aes/", "/outputs/rec/")) and self.routing.update(address, value):
+            self.received.add(address)
+            return True
+        if address in self.console_status:
+            if (isinstance(value, bool) or not isinstance(value, (int, float))
+                    or not math.isfinite(float(value)) or float(value) != int(value)
+                    or not 0 <= int(value) <= 255):
+                return False
+            self.console_status[address] = int(value)
             self.received.add(address)
             return True
         parts = address.strip("/").split("/")
@@ -1081,6 +1092,8 @@ class ConsoleState:
         routed = self.routing.get(address)
         if routed is not None:
             return routed
+        if address in self.console_status:
+            return self.console_status[address]
         parts = address.strip("/").split("/")
         try:
             if len(parts) >= 4 and parts[0] in ("ch", "auxin", "fxrtn"):
