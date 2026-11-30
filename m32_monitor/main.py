@@ -514,6 +514,14 @@ def simulator_logs(limit: int = 500, direction: str | None = None,
                             exceptions_only=exceptions_only)
 
 
+@app.post("/api/simulator/logs/exceptions-only")
+def set_simulator_exceptions_only(enabled: bool = True):
+    """Capture only exception events, retaining them in the dedicated exception buffer."""
+    if settings.mode != "simulator" or runtime is None:
+        raise HTTPException(status_code=409, detail="Simulator logging is only available in simulator mode")
+    return {"capture_exceptions_only": runtime.set_capture_exceptions_only(enabled)}
+
+
 @app.post("/api/simulator/logs/pause")
 def pause_simulator_logs(paused: bool = True):
     """Pause or resume capture of simulator OSC events."""
