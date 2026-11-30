@@ -21,22 +21,32 @@ logger = logging.getLogger(__name__)
 
 def _decode_logf_parameter(address, value):
     """Decode M32 OSC logf values for sidechain-filter frequencies to Hz."""
-    if (not isinstance(value, (int, float)) or isinstance(value, bool)
-            or not address.endswith(("/gate/filter/f", "/dyn/filter/f"))):
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return value
+    if address.endswith("/preamp/hpf"):
+        minimum, maximum = 20.0, 400.0
+    elif address.endswith(("/gate/filter/f", "/dyn/filter/f")):
+        minimum, maximum = 20.0, 20000.0
+    else:
         return value
     normalised = float(value)
     if 0.0 <= normalised <= 1.0:
-        return 20.0 * (20000.0 / 20.0) ** normalised
+        return minimum * (maximum / minimum) ** normalised
     return value
 
 
 def _encode_logf_parameter(address, value):
     """Encode stored sidechain-filter Hz as the M32 OSC logf 0..1 value."""
-    if (not isinstance(value, (int, float)) or isinstance(value, bool)
-            or not address.endswith(("/gate/filter/f", "/dyn/filter/f"))):
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
         return value
-    frequency = max(20.0, min(20000.0, float(value)))
-    return math.log(frequency / 20.0) / math.log(20000.0 / 20.0)
+    if address.endswith("/preamp/hpf"):
+        minimum, maximum = 20.0, 400.0
+    elif address.endswith(("/gate/filter/f", "/dyn/filter/f")):
+        minimum, maximum = 20.0, 20000.0
+    else:
+        return value
+    frequency = max(minimum, min(maximum, float(value)))
+    return math.log(frequency / minimum) / math.log(maximum / minimum)
 
 
 
@@ -46,7 +56,9 @@ def _strip_float_spec(address, schema):
     if len(parts) < 4 or parts[0] not in schema:
         return None
     family, node, field = parts[0], "/".join(parts[2:-1]), parts[-1]
-    if node not in ("gate", "dyn"):
+    if node not in ("gate", "dyn", "delay"):
+        return None
+    if node == "delay" and field != "time":
         return None
     spec = schema[family].get(node, {}).get(field)
     if not spec or spec[4] != "float" or spec[1] is None or spec[2] is None:
