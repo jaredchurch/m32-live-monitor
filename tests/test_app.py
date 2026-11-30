@@ -34,6 +34,9 @@ def test_home_page_loads(client):
     assert "group.values.filter(item=>!['on','level','pan','type','panFollow'].includes(item.name))" in response.text
     assert "Faders/mutes independent by console preference" in response.text
     assert "strip-header-meta" in response.text
+    assert "function gainEnvelopeVisual(kind,values)" in response.text
+    assert "Gain envelope · schematic" in response.text
+    assert "Attack " in response.text and "Release " in response.text
     assert "addHeaderItem('AUTOMIX'" in response.text
     assert "addHeaderItem('INPUT'" in response.text
     assert "!['eq','grp','config','automix'].includes(g.name)" in response.text
