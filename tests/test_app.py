@@ -20,9 +20,10 @@ def test_home_page_loads(client):
     response = client.get("/")
     assert response.status_code == 200
     assert "M32 Simulation" in response.text
-    # Low Cut and EQ values now appear in the strip's hover table,
-    # not as a separate settings card in the page markup.
-    assert "Low Cut · High-pass filter" not in response.text
+    # Low Cut is channel processing, displayed separately from Input & Preamp.
+    assert "low-cut-card" in response.text
+    assert "Low Cut · High-pass filter" in response.text
+    assert "addHeaderItem('INPUT'" not in response.text
     assert "eq-lowcut" not in response.text
     assert "eq-hover-table" in response.text
     assert "setting:'Low Cut'" in response.text
