@@ -743,15 +743,6 @@ function inputPreampVisual(configGroup,preampGroup,headamp){
  const config=stripGroupValues(configGroup),source=config.source?.display??config.source?.value??'Input source unavailable';
  return '<div class="input-preamp-content"><div class="input-source-row"><span>Input source</span><strong>'+esc(formatStripValue(source))+'</strong></div><div class="input-preamp-controls">'+preampVisual(preampGroup)+'</div>'+phantomVisual(headamp)+'</div>';
 }
-function lowCutVisual(group){
- const values=stripGroupValues(group);
- const rows=['hpon','hpf','hpslope'].filter(name=>values[name]).map(name=>{
-  const item=values[name],label=stripFieldNames[name]||name;
-  const value=item.display===null||item.display===undefined?formatStripValue(item.value):formatStripValue(item.display);
-  return '<div class="key">'+esc(label)+'</div><div class="value '+(item.known===false?'unknown':'')+'">'+esc(value)+(item.known===false?' · CHECK':'')+'</div>';
- }).join('');
- return '<div class="detail-values">'+rows+'</div>';
-}
 function mixVisual(group){
  const v=stripGroupValues(group);
  const raw=(name,fallback)=>{const n=Number(v[name]?.value);return Number.isFinite(n)?Math.max(0,Math.min(1,n)):fallback;};
@@ -869,7 +860,6 @@ async function loadStripDetail(family,number,linkedNumber,quiet=false){
    const headerMeta=headerItems.length?'<div class="strip-header-meta">'+headerItems.join('')+'</div>':'';
    const inputPreampGroup=item.groups.find(g=>g.name==='preamp');
    const inputCard='<section class="detail-section input-preamp-card"><h3>Input &amp; Preamp</h3>'+inputPreampVisual(configGroup,inputPreampGroup,item.headamp)+'</section>';
-   const lowCutCard='<section class="detail-section low-cut-card"><h3>Low Cut · High-pass filter</h3>'+lowCutVisual(inputPreampGroup)+'</section>';
    const summary='<div class="detail-hero"><div><h2>'+esc(heading)+'</h2>'+headerMeta+'<div class="muted">Fader '+formatStripValue(strip.fader)+' · '+(strip.muted?'MUTED':'Not muted')+' · '+(item.mode==='simulator'?'Simulator values':'Hardware snapshot')+'</div></div><div class="detail-eq-preview">'+eqSvg({eqBands:curveBands,eqOn:eqOn||lowCutOn})+'</div></div>'+groupAssignmentsVisual;
    const sendPairs={};
    item.groups.filter(g=>/^mix\/\d{2}$/.test(g.name)).forEach(group=>{const number=Number(group.name.split('/')[1]),pairNumber=number%2?number:number-1;if(number%2){const values=Object.fromEntries(group.values.map(v=>[v.name,v]));sendPairs[pairNumber]={link:item.busLinks?.[pairNumber+'-'+(pairNumber+1)]||{linked:false,known:false},type:values.type,pan:values.pan,panFollow:values.panFollow};}});
