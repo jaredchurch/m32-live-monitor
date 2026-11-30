@@ -247,6 +247,30 @@ def test_simulator_log_export_can_return_all_retained_events(client):
     assert len(data["events"]) == 2105
 
 
+
+def test_simulator_exceptions_only_capture_api_and_export(client):
+    from m32_monitor.main import runtime
+    runtime.clear_events()
+    enabled = client.post("/api/simulator/logs/exceptions-only?enabled=true")
+    assert enabled.status_code == 200
+    assert enabled.json()["capture_exceptions_only"] is True
+
+    runtime.record("in", "received", address="/routine")
+    runtime.record("in", "unhandled_set", address="/unsupported")
+
+    response = client.get("/api/simulator/logs?all_events=true&exceptions_only=true")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["capture_exceptions_only"] is True
+    assert data["retained_non_exception_events"] == 0
+    assert data["retained_exceptions"] == 1
+    assert [event["address"] for event in data["events"]] == ["/unsupported"]
+
+    disabled = client.post("/api/simulator/logs/exceptions-only?enabled=false")
+    assert disabled.status_code == 200
+    assert disabled.json()["capture_exceptions_only"] is False
+    runtime.clear_events()
+
 def test_favicon_is_served_and_linked(client):
     page = client.get("/")
     assert '<link rel="icon" type="image/svg+xml" href="/favicon.svg">' in page.text
