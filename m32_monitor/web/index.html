@@ -685,8 +685,30 @@ function transferGraph(kind,values){
  const caption=kind==='dyn'?(enabled?'DYNAMICS ON':'DYNAMICS OFF'):(enabled?'GATE ON':'GATE OFF');
  return '<div class="strip-transfer"><svg viewBox="0 0 300 112" role="img" aria-label="'+title+' curve, '+(enabled?'enabled':'disabled')+'"><path d="M28 10V94H286" fill="none" stroke="#667587" stroke-width="1"/><path d="M28 24H286M28 52H286M28 80H286M114 10V94M200 10V94" stroke="#293440" stroke-width=".7"/><path d="M28 94L286 10" fill="none" stroke="#536273" stroke-dasharray="3 3" stroke-width="1"/><path d="M'+thresholdX+' 10V94" stroke="#e0b86b" stroke-dasharray="4 3" stroke-width="1.2"/><path d="'+curve+'" fill="none" stroke="#78b7e0" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg><div class="strip-transfer-caption"><span>-60 dB</span><strong class="strip-visual-status '+(enabled?'on':'off')+'">'+caption+'</strong><span>0 dB</span></div></div>';
 }
-function dynamicsVisual(group){return transferGraph('dyn',stripGroupValues(group));}
-function gateVisual(group){return transferGraph('gate',stripGroupValues(group));}
+function gainEnvelopeVisual(kind,values){
+ const get=(name,fallback)=>{const n=Number(values[name]?.value);return Number.isFinite(n)?n:fallback;};
+ const attack=Math.max(0,get('attack',kind==='gate'?0:10));
+ const hold=Math.max(.02,get('hold',10));
+ const release=Math.max(5,get('release',100));
+ const a=Math.max(1,attack),h=Math.max(1,hold),r=Math.max(1,release),total=a+h+r;
+ const x1=28+244*a/total,x2=x1+244*h/total;
+ const enabled=Boolean(get('on',0));
+ let yStart,yPeak,lowLabel,highLabel,curveLabel;
+ if(kind==='gate'){
+  const range=Math.max(3,Math.min(60,get('range',60)));
+  yStart=82;yPeak=18;lowLabel='-'+range+' dB';highLabel='0 dB';curveLabel='Gate attenuation envelope';
+ }else{
+  const ratioValue=values.ratio?.display??values.ratio?.value??'4';
+  const ratio=Math.max(1.1,Number.parseFloat(ratioValue)||4);
+  const reduction=Math.max(3,Math.min(24,(1-1/ratio)*18));
+  yStart=18;yPeak=18+reduction/24*64;lowLabel='-'+reduction.toFixed(0)+' dB GR';highLabel='0 dB GR';curveLabel='Dynamics gain-reduction envelope';
+ }
+ const path='M28 '+yStart+' L'+x1.toFixed(1)+' '+yPeak.toFixed(1)+' L'+x2.toFixed(1)+' '+yPeak.toFixed(1)+' L272 '+yStart;
+ const status=kind==='gate'?(enabled?'GATE ON':'GATE OFF'):(enabled?'DYNAMICS ON':'DYNAMICS OFF');
+ return '<div class="strip-visual strip-envelope"><div class="strip-gauge-label"><span>Gain envelope · schematic</span><strong class="strip-visual-status '+(enabled?'on':'off')+'">'+status+'</strong></div><svg viewBox="0 0 300 100" role="img" aria-label="'+curveLabel+' based on attack '+attack+' milliseconds, hold '+hold+' milliseconds and release '+release+' milliseconds"><path d="M28 10V84H272" fill="none" stroke="#667587"/><path d="M28 34H272M28 58H272" stroke="#293440" stroke-width=".8"/><path d="M28 '+yStart+'H272" stroke="#536273" stroke-dasharray="3 3"/><path d="'+path+'" fill="none" stroke="#78b7e0" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/><path d="M'+x1.toFixed(1)+' 10V84M'+x2.toFixed(1)+' 10V84" stroke="#e0b86b" stroke-dasharray="3 3" opacity=".7"/><g fill="#8997a6" font-size="9"><text x="28" y="96">'+lowLabel+'</text><text x="272" y="96" text-anchor="end">'+highLabel+'</text></g></svg><div class="strip-visual-foot"><span>Attack '+formatStripValue(attack)+' ms</span><span>Hold '+formatStripValue(hold)+' ms</span><span>Release '+formatStripValue(release)+' ms</span></div></div>';
+}
+function dynamicsVisual(group){const values=stripGroupValues(group);return transferGraph('dyn',values)+gainEnvelopeVisual('dyn',values);}
+function gateVisual(group){const values=stripGroupValues(group);return transferGraph('gate',values)+gainEnvelopeVisual('gate',values);}
 function visualGauge(label,value,min,max,unit,centre=false){
  const v=Number(value),safe=Number.isFinite(v)?Math.max(min,Math.min(max,v)):min;
  const pct=(safe-min)/(max-min)*100;
