@@ -43,6 +43,9 @@ def test_home_page_loads(client):
     assert "if(group.name==='gate')return gateVisual(group)" in response.text
     assert "if(group.name==='dyn')return dynamicsVisual(group)" in response.text
     assert "filterGroup?filterVisual(filterGroup):''" in response.text
+    assert ".processing-section{grid-column:1/-1}" in response.text
+    assert "grid-template-columns:repeat(3,minmax(0,1fr))" in response.text
+    assert 'class="processing-value"' in response.text
     assert "regularGroups=nonSendGroups.filter(g=>!['preamp','gate/filter','dyn/filter'].includes(g.name))" in response.text
     assert "Gain envelope · schematic" in response.text
     assert "Attack " in response.text and "Release " in response.text
