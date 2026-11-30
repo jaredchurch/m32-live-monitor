@@ -50,6 +50,30 @@ def _encode_logf_parameter(address, value):
 
 
 
+def _decode_headamp_gain(address, value):
+    """Decode the M32 headamp gain fader's normalised 0..1 range to -12..60 dB."""
+    parts = address.strip("/").split("/")
+    if (len(parts) != 3 or parts[0] != "headamp" or not parts[1].isdigit()
+            or parts[2] != "gain" or not isinstance(value, (int, float))
+            or isinstance(value, bool)):
+        return value
+    normalised = float(value)
+    if 0.0 <= normalised <= 1.0:
+        physical = -12.0 + normalised * 72.0
+        return round(physical * 2.0) / 2.0
+    return value
+
+
+def _encode_headamp_gain(address, value):
+    """Encode stored headamp gain in dB as the M32 normalised 0..1 value."""
+    parts = address.strip("/").split("/")
+    if (len(parts) != 3 or parts[0] != "headamp" or not parts[1].isdigit()
+            or parts[2] != "gain" or not isinstance(value, (int, float))
+            or isinstance(value, bool)):
+        return value
+    return (max(-12.0, min(60.0, float(value))) + 12.0) / 72.0
+
+
 def _strip_float_spec(address, schema):
     """Return the schema for normalised float controls in Gate/Dynamics nodes."""
     parts = address.strip("/").split("/")
@@ -2109,6 +2133,7 @@ class Simulator:
                 return
             protocol_value = args[0]
             value = _decode_logf_parameter(address, protocol_value)
+            value = _decode_headamp_gain(address, value)
             value = _decode_strip_float_parameter(
                 address, value, self.state.strip_node_schema)
             from m32_monitor.routing import ROUTING_ENUM_TOKENS, routing_enum_index
@@ -2131,6 +2156,7 @@ class Simulator:
         if value is not None:
             self.record("in", "handled_get", address, args, client)
             encoded = _encode_logf_parameter(address, value)
+            encoded = _encode_headamp_gain(address, encoded)
             encoded = _encode_strip_float_parameter(
                 address, encoded, self.state.strip_node_schema)
             self.send(client, address, encoded, outcome="get_response")
