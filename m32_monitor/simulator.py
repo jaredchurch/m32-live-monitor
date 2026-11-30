@@ -119,6 +119,46 @@ def _encode_strip_float_parameter(address, value, schema):
     return (physical - minimum) / (maximum - minimum)
 
 
+
+def _decode_strip_fader_parameter(address, value):
+    """Decode M32-Edit normalised strip controls into engineering units."""
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return value
+    normalised = float(value)
+    if not 0.0 <= normalised <= 1.0:
+        return value
+    parts = address.strip("/").split("/")
+    if len(parts) == 4 and parts[0] in ("ch", "auxin", "fxrtn") and parts[2] == "automix" and parts[3] == "weight":
+        physical = -12.0 + normalised * 24.0
+        return round(physical * 2.0) / 2.0
+    if len(parts) == 5 and parts[2] == "mix" and parts[4] == "pan":
+        return round((-100.0 + normalised * 200.0) / 2.0) * 2.0
+    if len(parts) == 5 and parts[2] == "eq" and parts[3].isdigit():
+        if parts[4] == "f":
+            return 20.0 * (20000.0 / 20.0) ** normalised
+        if parts[4] == "g":
+            return round((-15.0 + normalised * 30.0) / 0.05) * 0.05
+    return value
+
+
+def _encode_strip_fader_parameter(address, value):
+    """Encode strip engineering units as M32-Edit normalised control positions."""
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return value
+    parts = address.strip("/").split("/")
+    physical = float(value)
+    if len(parts) == 4 and parts[0] in ("ch", "auxin", "fxrtn") and parts[2:] == ["automix", "weight"]:
+        return (max(-12.0, min(12.0, physical)) + 12.0) / 24.0
+    if len(parts) == 5 and parts[2] == "mix" and parts[4] == "pan":
+        return (max(-100.0, min(100.0, physical)) + 100.0) / 200.0
+    if len(parts) == 5 and parts[2] == "eq" and parts[3].isdigit():
+        if parts[4] == "f":
+            frequency = max(20.0, min(20000.0, physical))
+            return math.log(frequency / 20.0) / math.log(20000.0 / 20.0)
+        if parts[4] == "g":
+            return (max(-15.0, min(15.0, physical)) + 15.0) / 30.0
+    return value
+
 def _parse_osc_frequency(token):
     """Parse console frequency notation such as 1k00 (1.00 kHz), as well as plain Hz."""
     # Keep this parser aligned with the M32-Edit OSC text representation.
@@ -2160,6 +2200,7 @@ class Simulator:
             value = _decode_headamp_gain(address, value)
             value = _decode_strip_float_parameter(
                 address, value, self.state.strip_node_schema)
+            value = _decode_strip_fader_parameter(address, value)
             from m32_monitor.routing import ROUTING_ENUM_TOKENS, routing_enum_index
             if address in ROUTING_ENUM_TOKENS:
                 try:
@@ -2183,6 +2224,7 @@ class Simulator:
             encoded = _encode_headamp_gain(address, encoded)
             encoded = _encode_strip_float_parameter(
                 address, encoded, self.state.strip_node_schema)
+            encoded = _encode_strip_fader_parameter(address, encoded)
             self.send(client, address, encoded, outcome="get_response")
         else:
             self.record("in", "unhandled_get", address, args, client,
