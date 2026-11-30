@@ -818,7 +818,9 @@ async function loadStripDetail(family,number,linkedNumber,quiet=false){
  try{
   const [data,dcaResponse,channelsResponse]=await Promise.all([Promise.all(requests),fetch('/api/dcas'),fetch('/api/channels')]);
   if(!dcaResponse.ok)throw new Error('DCA names unavailable');
-  const dcaData=await dcaResponse.json();
+  if(!channelsResponse.ok)throw new Error('Bus names unavailable');
+  const [dcaData,channelData]=await Promise.all([dcaResponse.json(),channelsResponse.json()]);
+  const busNames=Object.fromEntries(channelData.filter(item=>item.stripType==='bus').map(item=>[Number(item.number),item.name||('Bus '+String(item.number).padStart(2,'0'))]));
   if(requestId!==stripDetailRequestId)return;
   dcaNames=Object.fromEntries((dcaData.dcas||[]).map(d=>[Number(d.number),d.name||('DCA '+d.number)]));
   root.innerHTML=data.map((item,index)=>{
