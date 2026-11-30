@@ -534,8 +534,9 @@ function eqSvg(c){
  const tooltip=JSON.stringify(tooltipRows);
  return '<div class="eq-display" data-tooltip="'+esc(tooltip)+'"><svg class="eq-mini" viewBox="0 0 140 52" role="img" aria-label="Equaliser response curve" title="Hover for EQ settings"><title>Equaliser response curve</title><path d="M2 26H138" stroke="#667587" stroke-width="1" stroke-dasharray="2 2"/><path d="M2 6H138M2 46H138" stroke="#293440" stroke-width=".6"/><path d="M36 4V48M70 4V48M104 4V48" stroke="#293440" stroke-width=".6"/><path d="'+pts.join(' ')+'" fill="none" stroke="'+colour+'" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"'+dash+'/>'+bandMarkers+'</svg><div class="eq-caption"><span>20 Hz</span><span>'+(c.eqOn?'EQ ON':'EQ BYPASSED · SETTINGS')+'</span><span>20 kHz</span></div></div>';
 }
+let dcaNames={};
 function renderChannels(channels,dcaData={}){
- const dcaNames=Object.fromEntries((dcaData.dcas||[]).map(d=>[Number(d.number),d.name||('DCA '+d.number)]));
+ dcaNames=Object.fromEntries((dcaData.dcas||[]).map(d=>[Number(d.number),d.name||('DCA '+d.number)]));
  const root=document.querySelector('#channels');
  if(!channels.length){root.innerHTML='<div class="empty">No channel data received.</div>';return;}
  const banks=[
