@@ -300,6 +300,26 @@ def test_simulator_records_unhandled_get_and_response_traffic():
     assert unknown[0]["peer"] == "127.0.0.1:50123"
 
 
+@pytest.mark.parametrize("node", ["gate/filter", "dyn/filter"])
+def test_sidechain_filter_logf_set_and_get_round_trip(node):
+    state = ConsoleState()
+    simulator = Simulator(state)
+    simulator.transport = FakeTransport()
+    client = ("127.0.0.1", 50123)
+    address = "/ch/01/" + node + "/f"
+
+    simulator.handle(client, packet(address, 0.56))
+    expected_hz = 20.0 * (20000.0 / 20.0) ** 0.56
+    assert state.get(address) == pytest.approx(expected_hz)
+    assert simulator.snapshot(outcome="handled_set")["events"][-1]["address"] == address
+    assert simulator.snapshot(outcome="unhandled_set")["events"] == []
+
+    simulator.handle(client, packet(address))
+    response = OscMessage(simulator.transport.sent[-1][0])
+    assert response.address == address
+    assert response.params[0] == pytest.approx(0.56)
+
+
 def test_simulator_records_unhandled_set_and_argument_types():
     simulator = Simulator(ConsoleState())
     simulator.transport = FakeTransport()
