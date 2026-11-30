@@ -777,6 +777,8 @@ function sendPairVisual(groupA,groupB,pair,pairLabel){
  return '<div class="strip-visual send-pair-visual">'+shared+'<div class="send-pair-columns">'+columns+'</div></div>';
 }
 function groupVisual(group){
+ if(group.name==='gate')return gateVisual(group);
+ if(group.name==='dyn')return dynamicsVisual(group);
  if(group.name==='preamp')return preampVisual(group);
  if(group.name==='delay')return delayVisual(group);
  if(group.name==='mix')return mixVisual(group);
@@ -804,7 +806,7 @@ async function loadStripDetail(family,number,linkedNumber){
      const value=v.display===null||v.display===undefined?formatStripValue(v.value):formatStripValue(v.display);
      return '<div class="key">'+esc(label)+'</div><div class="value '+(!v.known?'unknown':'')+'" title="'+esc(v.known?'Received / simulator state':'Not yet received from console')+'">'+esc(value)+(v.known?'':' · CHECK')+'</div>';
     }).join('');
-    return '<section class="detail-section"><h3>'+esc(group.name.replaceAll('/',' · '))+'</h3><div class="detail-values">'+rows+'</div></section>';
+    return '<section class="detail-section"><h3>'+esc(group.name.replaceAll('/',' · '))+'</h3>'+((group.name==='gate'||group.name==='dyn')?groupVisual(group):'')+'<div class="detail-values">'+rows+'</div></section>';
    }).join('');
    const assignments=item.groupAssignments||{dcas:Array.from({length:8},(_,n)=>dca&(1<<n)?n+1:null).filter(Boolean),muteGroups:Array.from({length:6},(_,n)=>muteMask&(1<<n)?n+1:null).filter(Boolean),dcaKnown:true,muteKnown:true};
    const groupRow=(label,count,numbers,known,isDca)=>'<div class="strip-group-row"><div class="strip-group-label">'+label+'</div><div class="strip-group-chips" style="--group-count:'+count+'">'+Array.from({length:count},(_,index)=>{const n=index+1,assigned=numbers.includes(n),stateClass=!known?'unknown':assigned?'assigned':'unassigned',status=!known?'CHECK':assigned?'ON':'OFF',title=!known?'Assignment state not received':assigned?'Assigned':'Not assigned';return isDca?'<a class="strip-group-chip '+stateClass+'" href="#dca/'+n+'" title="'+esc(dcaNames[n]||('DCA '+n))+' · DCA '+n+' · '+title+'"><strong>'+esc(dcaNames[n]||('DCA '+n))+'</strong><span>D'+n+' · '+status+'</span></a>':'<div class="strip-group-chip '+stateClass+'" title="Mute group '+n+' · '+title+'"><strong>M'+n+'</strong><span>'+status+'</span></div>';}).join('')+'</div></div>';
