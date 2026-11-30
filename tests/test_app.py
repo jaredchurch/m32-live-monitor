@@ -42,7 +42,11 @@ def test_home_page_loads(client):
     assert "Gain envelope · schematic" in response.text
     assert "Attack " in response.text and "Release " in response.text
     assert "addHeaderItem('AUTOMIX'" in response.text
-    assert "addHeaderItem('INPUT'" in response.text
+    assert "Input &amp; Preamp" in response.text
+    assert "input-preamp-card" in response.text
+    assert "addHeaderItem('INPUT'" not in response.text
+    assert "const curveBands=lowCutAvailable?[{type:0,frequency:lowCutFrequency,gain:0,q:1,slope:lowCutSlope,isLowCut:true,enabled:lowCutOn},...eqBands]:eqBands;" in response.text
+    assert "setting:'Low Cut',type:'Low Cut'" in response.text
     assert "!['eq','grp','config','automix'].includes(g.name)" in response.text
 
 
