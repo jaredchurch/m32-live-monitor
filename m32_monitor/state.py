@@ -726,7 +726,10 @@ class ConsoleState:
             if len(parts) >= 3 and parts[:2] == ["config", "dp48"]:
                 field = parts[2]
                 if len(parts) == 3 and field in ("scope", "broadcast", "aesAB"):
-                    maximum = 15 if field == "scope" else 1
+                    # M32-Edit sends 2 for the DP48 broadcast action during
+                    # synchronisation, although the documented OSC command is
+                    # 0/1. Treat 1 and 2 as one-shot triggers and never retain them.
+                    maximum = 15 if field == "scope" else (2 if field == "broadcast" else 1)
                     if isinstance(value, bool) or not isinstance(value, (int, float)) or float(value) != int(value) or int(value) not in range(maximum + 1):
                         return False
                     self.dp48_config[field] = 0 if field == "broadcast" else int(value)
