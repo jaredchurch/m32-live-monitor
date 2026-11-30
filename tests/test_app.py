@@ -154,6 +154,18 @@ def test_strip_detail_returns_all_known_processing_sections(client):
     assert data["groupAssignments"]["muteKnown"] is True
 
 
+def test_strip_detail_reads_channel_bus_send_state(client):
+    from m32_monitor.main import state
+    state.channels[10].sends[9] = {"on": False, "level": 0.5875}
+    response = client.get("/api/strip/ch/10")
+    assert response.status_code == 200
+    groups = {group["name"]: {v["name"]: v for v in group["values"]}
+              for group in response.json()["groups"]}
+    assert groups["mix/09"]["level"]["value"] == 0.5875
+    assert groups["mix/09"]["on"]["value"] == 0
+    assert groups["mix/09"]["on"]["display"] == "OFF"
+
+
 def test_monitor_tabs_are_deep_linkable(client):
     response = client.get("/")
     assert response.status_code == 200
