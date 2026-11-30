@@ -3083,3 +3083,64 @@ def test_stopping_simulator_cancels_pending_delayed_responses():
         assert simulator.transport is None
 
     asyncio.run(exercise_stop())
+
+
+
+@pytest.mark.parametrize("address,normalised,expected", [
+    ("/ch/01/dyn/attack", 0.25, 30.0),
+    ("/ch/01/dyn/thr", 0.43333333333333335, -34.0),
+    ("/ch/01/dyn/mgain", 0.375, 9.0),
+    ("/ch/01/dyn/knee", 0.8, 4.0),
+    ("/ch/01/dyn/mix", 0.75, 75.0),
+    ("/ch/01/gate/thr", 0.0125, -79.0),
+    ("/ch/01/gate/range", 0.7375, 45.0),
+    ("/ch/01/gate/attack", 0.125, 15.0),
+    ("/ch/01/gate/release", 0.6, 2402.0),
+])
+def test_gate_and_dynamics_normalised_float_controls_round_trip(address, normalised, expected):
+    state = ConsoleState()
+    simulator = Simulator(state)
+    simulator.transport = FakeTransport()
+    client = ("127.0.0.1", 50123)
+
+    simulator.handle(client, packet(address, normalised))
+
+    assert state.get(address) == pytest.approx(expected)
+    assert simulator.snapshot(outcome="handled_set")["events"][-1]["address"] == address
+    assert not simulator.snapshot(outcome="unhandled_set")["events"]
+
+    simulator.handle(client, packet(address))
+    response = OscMessage(simulator.transport.sent[-1][0])
+    assert response.address == address
+    assert response.params[0] == pytest.approx(
+        (expected - {
+            "/ch/01/dyn/attack": 0.0, "/ch/01/dyn/thr": -60.0,
+            "/ch/01/dyn/mgain": 0.0, "/ch/01/dyn/knee": 0.0,
+            "/ch/01/dyn/mix": 0.0, "/ch/01/gate/thr": -80.0,
+            "/ch/01/gate/range": 3.0, "/ch/01/gate/attack": 0.0,
+            "/ch/01/gate/release": 5.0,
+        }[address]) / {
+            "/ch/01/dyn/attack": 120.0, "/ch/01/dyn/thr": 60.0,
+            "/ch/01/dyn/mgain": 24.0, "/ch/01/dyn/knee": 5.0,
+            "/ch/01/dyn/mix": 100.0, "/ch/01/gate/thr": 80.0,
+            "/ch/01/gate/range": 57.0, "/ch/01/gate/attack": 120.0,
+            "/ch/01/gate/release": 3995.0,
+        }[address])
+
+
+@pytest.mark.parametrize("address,value", [
+    ("/-stat/selidx", 0),
+    ("/-stat/screen/screen", 0),
+    ("/-stat/screen/CHAN/page", 2),
+])
+def test_console_ui_status_set_messages_are_stored(address, value):
+    state = ConsoleState()
+    simulator = Simulator(state)
+    client = ("127.0.0.1", 50123)
+
+    simulator.handle(client, packet(address, value))
+
+    assert state.get(address) == value
+    assert address in state.received
+    assert simulator.snapshot(outcome="handled_set")["events"][-1]["address"] == address
+    assert not simulator.snapshot(outcome="unhandled_set")["events"]
