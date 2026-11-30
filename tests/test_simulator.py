@@ -2667,6 +2667,33 @@ def test_headamp_node_get_set_and_direct_osc(number):
     ("/headamp/000/gain", 60.5), ("/headamp/000/gain", 1.2),
     ("/headamp/000/phantom", 2), ("/headamp/000/unknown", 1),
 ])
+@pytest.mark.parametrize(("normalised", "expected_db"), [
+    (0.0, -12.0),
+    (0.25, 6.0),
+    (0.5069444179534912, 24.5),
+    (0.5486111044883728, 27.5),
+    (0.6736111044883728, 36.5),
+    (1.0, 60.0),
+])
+def test_headamp_gain_normalised_osc_set_get_round_trip(normalised, expected_db):
+    state = ConsoleState()
+    simulator = Simulator(state)
+    simulator.transport = FakeTransport()
+    client = ("127.0.0.1", 50123)
+    address = "/headamp/000/gain"
+
+    simulator.handle(client, packet(address, normalised))
+
+    assert state.get(address) == pytest.approx(expected_db)
+    assert simulator.snapshot(outcome="handled_set")["events"][-1]["address"] == address
+    assert not simulator.snapshot(outcome="unhandled_set")["events"]
+
+    simulator.handle(client, packet(address))
+    response = OscMessage(simulator.transport.sent[-1][0])
+    assert response.address == address
+    assert response.params[0] == pytest.approx(normalised)
+
+
 def test_headamp_rejects_invalid_values(address, value):
     assert not ConsoleState().update(address, value)
 
