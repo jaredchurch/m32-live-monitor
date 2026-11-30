@@ -3261,3 +3261,27 @@ def test_simulator_exceptions_only_capture_skips_routine_events():
     assert snapshot["retained_non_exception_events"] == 0
     assert snapshot["retained_exceptions"] == 1
     assert snapshot["events"] == [exception]
+
+
+
+@pytest.mark.parametrize("address,normalised,expected", [
+    ("/ch/04/automix/weight", 0.4375, -1.5),
+    ("/ch/04/mix/07/pan", 0.49, -2.0),
+    ("/ch/04/eq/2/g", 0.13333334028720856, -11.0),
+    ("/ch/04/eq/2/f", 0.45500001311302185, 479.0),
+])
+def test_m32_edit_strip_controls_decode_and_encode_normalised_positions(address, normalised, expected):
+    state = ConsoleState()
+    simulator = Simulator(state)
+    simulator.transport = FakeTransport()
+    client = ("127.0.0.1", 50123)
+
+    simulator.handle(client, packet(address, normalised))
+
+    assert state.get(address) == pytest.approx(expected, abs=0.51 if address.endswith("/f") else 1e-6)
+    assert not simulator.snapshot(outcome="unhandled_set")["events"]
+
+    simulator.handle(client, packet(address))
+    response = OscMessage(simulator.transport.sent[-1][0])
+    assert response.address == address
+    assert response.params[0] == pytest.approx(normalised, abs=0.002)
