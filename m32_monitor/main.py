@@ -315,6 +315,9 @@ def strip_detail(family: str, number: int):
                    "fxrtn": state.fx_returns, "bus": state.buses}
     if family not in collections or number not in collections[family]:
         raise HTTPException(status_code=404, detail="Unknown strip")
+    strip = collections[family][number]
+    if hasattr(strip, "as_dict"):
+        strip = strip.as_dict()
     schema = state.strip_node_schema[family]
     prefix = "/%s/%02d/" % (family, number)
     groups = []
@@ -342,9 +345,6 @@ def strip_detail(family: str, number: int):
                            "enum": list(enum) if enum else None,
                            "known": address in state.received or settings.mode == "simulator"})
         groups.append({"name": node, "values": values})
-    strip = collections[family][number]
-    if hasattr(strip, "as_dict"):
-        strip = strip.as_dict()
     link_family = "mtxlink" if family == "bus" else "buslink"
     bus_links = {
         pair: {
