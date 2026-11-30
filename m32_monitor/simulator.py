@@ -178,7 +178,9 @@ class Simulator:
         self.last_datagram_at = None
         self.clients = set()
         self.events = deque(maxlen=log_limit)
+        self.exception_events = []
         self.logging_paused = False
+        self.capture_exceptions_only = False
         self.counts = Counter()
         self.started_at = time.time()
         self.sequence = 0
@@ -237,8 +239,15 @@ class Simulator:
                 result.append({"type": type(value).__name__, "value": repr(value)[:160]})
         return result
 
+    @staticmethod
+    def _is_exception_outcome(outcome):
+        return str(outcome).startswith("unhandled") or outcome in ("malformed", "send_error")
+
     def record(self, direction, outcome, address=None, args=(), peer=None, detail=None):
         if self.logging_paused:
+            return None
+        is_exception = self._is_exception_outcome(outcome)
+        if self.capture_exceptions_only and not is_exception:
             return None
         self.sequence += 1
         event = {
@@ -252,6 +261,8 @@ class Simulator:
             "detail": str(detail)[:500] if detail is not None else None,
         }
         self.events.append(event)
+        if is_exception:
+            self.exception_events.append(event)
         self.counts[direction] += 1
         self.counts[outcome] += 1
         if outcome.startswith("unhandled") or outcome in ("malformed", "send_error"):
@@ -263,14 +274,11 @@ class Simulator:
         return event
 
     def snapshot(self, limit=500, direction=None, outcome=None, search=None, exceptions_only=False):
-        events = list(self.events)
+        events = list(self.exception_events if exceptions_only else self.events)
         if direction:
             events = [event for event in events if event["direction"] == direction]
         if outcome:
             events = [event for event in events if event["outcome"] == outcome]
-        if exceptions_only:
-            events = [event for event in events if event["outcome"].startswith("unhandled") or
-                      event["outcome"] in ("malformed", "send_error")]
         if search:
             needle = search.lower()
             events = [event for event in events if needle in
@@ -284,7 +292,9 @@ class Simulator:
             "clients": ["%s:%s" % client for client in sorted(self.clients)],
             "event_count": self.sequence,
             "retained_events": len(self.events),
+            "retained_exceptions": len(self.exception_events),
             "logging_paused": self.logging_paused,
+            "capture_exceptions_only": self.capture_exceptions_only,
             "response_delay_ms": self.response_delay_ms,
             "udp": {
                 "receive_buffer_requested_bytes": self.receive_buffer_bytes,
@@ -304,8 +314,14 @@ class Simulator:
         self.logging_paused = bool(paused)
         return self.logging_paused
 
+    def set_capture_exceptions_only(self, enabled):
+        """Capture only exceptions while preserving the complete exception history."""
+        self.capture_exceptions_only = bool(enabled)
+        return self.capture_exceptions_only
+
     def clear_events(self):
         self.events.clear()
+        self.exception_events.clear()
         self.counts.clear()
         self.sequence = 0
 
