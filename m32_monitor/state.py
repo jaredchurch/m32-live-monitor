@@ -34,7 +34,7 @@ STRIP_NODE_SCHEMA = {
         "config": {"name": (None, None, None, 0, "string", None), "icon": (1, 1, 74, 1, "int", None),
                    "color": (1, 0, 15, 1, "enum", ("OFF","RD","GN","YE","BL","MG","CY","WH","OFFi","RDi","GNi","YEi","BLi","MGi","CYi","WHi")),
                    "source": (0, 0, 64, 1, "int", None)},
-        "delay": {"on": (0,0,1,1,"enum",("OFF","ON")), "time": (0.3,0.3,500.0,0.05,"float",None)},
+        "delay": {"on": (0,0,1,1,"enum",("OFF","ON")), "time": (0.3,0.3,500.0,0.1,"float",None)},
         "preamp": {"trim": (0.0,-18.0,18.0,0,"float",None), "invert": (0,0,1,1,"enum",("OFF","ON")),
                    "hpon": (0,0,1,1,"enum",("OFF","ON")), "hpslope": (1,0,2,1,"enum",("12","18","24")),
                    "hpf": (20.0,20.0,400.0,0,"float",None)},
