@@ -768,7 +768,10 @@ async function loadStripDetail(family,number,linkedNumber){
  root.innerHTML='<div class="empty">Loading strip settings…</div>';
  const requests=[number,...(linkedNumber?[linkedNumber]:[])].map(n=>fetch('/api/strip/'+family+'/'+n).then(r=>{if(!r.ok)throw new Error('Strip settings unavailable');return r.json();}));
  try{
-  const data=await Promise.all(requests);
+  const [data,dcaResponse]=await Promise.all([Promise.all(requests),fetch('/api/dcas')]);
+  if(!dcaResponse.ok)throw new Error('DCA names unavailable');
+  const dcaData=await dcaResponse.json();
+  dcaNames=Object.fromEntries((dcaData.dcas||[]).map(d=>[Number(d.number),d.name||('DCA '+d.number)]));
   root.innerHTML=data.map((item,index)=>{
    const strip=item.strip||{},name=strip.name||((stripFamilyNames[family]||'Strip')+' '+item.number);
    const heading=(stripFamilyNames[family]||'Strip')+' '+String(item.number).padStart(2,'0')+' · '+name;
