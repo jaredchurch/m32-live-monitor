@@ -323,6 +323,17 @@ def strip_detail(family: str, number: int):
         for field_name, spec in fields.items():
             address = prefix + node + "/" + field_name
             value = state.strip_nodes.get(address)
+            # Channel send levels and switches are maintained on ChannelState,
+            # rather than in the generic strip-node dictionary.
+            if family in ("ch", "auxin", "fxrtn") and node.startswith("mix/"):
+                send_number_text = node.split("/", 1)[1]
+                if send_number_text.isdigit():
+                    send_number = int(send_number_text)
+                    send = strip.get("sends", {}).get(send_number, {})
+                    if field_name in ("on", "level") and field_name in send:
+                        value = int(send[field_name]) if field_name == "on" else send[field_name]
+                    elif field_name == "type" and send_number in strip.get("send_types", {}):
+                        value = strip["send_types"][send_number]
             enum = spec[5]
             display = (enum[int(value)] if enum and isinstance(value, (int, float))
                        and int(value) == value and 0 <= int(value) < len(enum)
