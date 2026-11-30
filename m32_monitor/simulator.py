@@ -19,6 +19,26 @@ from pythonosc.osc_message_builder import OscMessageBuilder
 logger = logging.getLogger(__name__)
 
 
+def _decode_logf_parameter(address, value):
+    """Decode M32 OSC logf values for sidechain-filter frequencies to Hz."""
+    if (not isinstance(value, (int, float)) or isinstance(value, bool)
+            or not address.endswith(("/gate/filter/f", "/dyn/filter/f"))):
+        return value
+    normalised = float(value)
+    if 0.0 <= normalised <= 1.0:
+        return 20.0 * (20000.0 / 20.0) ** normalised
+    return value
+
+
+def _encode_logf_parameter(address, value):
+    """Encode stored sidechain-filter Hz as the M32 OSC logf 0..1 value."""
+    if (not isinstance(value, (int, float)) or isinstance(value, bool)
+            or not address.endswith(("/gate/filter/f", "/dyn/filter/f"))):
+        return value
+    frequency = max(20.0, min(20000.0, float(value)))
+    return math.log(frequency / 20.0) / math.log(20000.0 / 20.0)
+
+
 def _parse_osc_frequency(token):
     """Parse console frequency notation such as 1k00 (1.00 kHz), as well as plain Hz."""
     # Keep this parser aligned with the M32-Edit OSC text representation.
@@ -2031,7 +2051,8 @@ class Simulator:
                 self.record("in", "unhandled_set", address, args, client,
                             "Only single-argument parameter SET messages are currently supported")
                 return
-            value = args[0]
+            protocol_value = args[0]
+            value = _decode_logf_parameter(address, protocol_value)
             from m32_monitor.routing import ROUTING_ENUM_TOKENS, routing_enum_index
             if address in ROUTING_ENUM_TOKENS:
                 try:
@@ -2042,7 +2063,7 @@ class Simulator:
             if self.state.update(address, value):
                 self.record("in", "handled_set", address, args, client)
                 for subscriber in tuple(self.clients):
-                    self.send(subscriber, address, value, outcome="subscription_update")
+                    self.send(subscriber, address, protocol_value, outcome="subscription_update")
             else:
                 self.record("in", "unhandled_set", address, args, client,
                             "No simulator state handler accepts this address/type")
@@ -2051,7 +2072,7 @@ class Simulator:
         value = self.state.get(address)
         if value is not None:
             self.record("in", "handled_get", address, args, client)
-            self.send(client, address, value, outcome="get_response")
+            self.send(client, address, _encode_logf_parameter(address, value), outcome="get_response")
         else:
             self.record("in", "unhandled_get", address, args, client,
                         "No simulator state value or GET handler exists for this address")
