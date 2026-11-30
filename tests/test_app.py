@@ -20,9 +20,11 @@ def test_home_page_loads(client):
     response = client.get("/")
     assert response.status_code == 200
     assert "M32 Simulation" in response.text
-    # Low Cut is channel processing, displayed separately from Input & Preamp.
-    assert "low-cut-card" in response.text
-    assert "Low Cut · High-pass filter" in response.text
+    # Low Cut is channel processing and is included in the EQ response/hover table.
+    assert "low-cut-card" not in response.text
+    assert "Low Cut · High-pass filter" not in response.text
+    assert "Input &amp; Preamp" in response.text
+    assert "input-preamp-card" in response.text
     assert "addHeaderItem('INPUT'" not in response.text
     assert "eq-lowcut" not in response.text
     assert "eq-hover-table" in response.text
