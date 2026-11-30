@@ -794,14 +794,20 @@ function groupVisual(group){
  if(group.name==='insert')return insertVisual(group);
  return '';
 }
-async function loadStripDetail(family,number,linkedNumber){
+let stripDetailRequestId=0;
+let stripDetailRefreshInFlight=false;
+async function loadStripDetail(family,number,linkedNumber,quiet=false){
+ if(quiet&&stripDetailRefreshInFlight)return;
+ const requestId=++stripDetailRequestId;
+ if(quiet)stripDetailRefreshInFlight=true;
  const root=document.querySelector('#strip-detail');
- root.innerHTML='<div class="empty">Loading strip settings…</div>';
+ if(!quiet)root.innerHTML='<div class="empty">Loading strip settings…</div>';
  const requests=[number,...(linkedNumber?[linkedNumber]:[])].map(n=>fetch('/api/strip/'+family+'/'+n).then(r=>{if(!r.ok)throw new Error('Strip settings unavailable');return r.json();}));
  try{
   const [data,dcaResponse]=await Promise.all([Promise.all(requests),fetch('/api/dcas')]);
   if(!dcaResponse.ok)throw new Error('DCA names unavailable');
   const dcaData=await dcaResponse.json();
+  if(requestId!==stripDetailRequestId)return;
   dcaNames=Object.fromEntries((dcaData.dcas||[]).map(d=>[Number(d.number),d.name||('DCA '+d.number)]));
   root.innerHTML=data.map((item,index)=>{
    const strip=item.strip||{},name=strip.name||((stripFamilyNames[family]||'Strip')+' '+item.number);
@@ -851,7 +857,11 @@ async function loadStripDetail(family,number,linkedNumber){
    const nonEqSections=regularSections+pairSections;
    return summary+'<div class="detail-grid">'+nonEqSections+'</div>';
   }).join('<div class="muted">Stereo-linked partner</div>');
- }catch(e){root.innerHTML='<div class="empty">Could not load the complete strip settings. '+esc(e.message)+'</div>';}
+ }catch(e){
+  if(!quiet&&requestId===stripDetailRequestId)root.innerHTML='<div class="empty">Could not load the complete strip settings. '+esc(e.message)+'</div>';
+ }finally{
+  if(quiet)stripDetailRefreshInFlight=false;
+ }
 }
 function openStripCard(card){
  if(!card||card.classList.contains('off'))return;
@@ -903,6 +913,7 @@ document.querySelector('#channels').addEventListener('keydown',event=>{
 });
 document.querySelector('#strip-back').addEventListener('click',()=>{location.hash='channels-panel';});
 function routeHash(){
+ stripDetailRequestId++;
  const hash=location.hash.slice(1);
  const dcaMatch=hash.match(/^dca\/(\d)$/);
  const match=hash.match(/^strip\/(ch|auxin|fxrtn|bus)\/(\d{1,2})(?:\/(\d{1,2}))?$/);
@@ -921,6 +932,8 @@ async function refresh(){try{
  const pair=await Promise.all([fetch('/api/status').then(r=>r.json()),fetch('/api/channels').then(r=>r.json()),fetch('/api/output-matrix').then(r=>r.json()),fetch('/api/matrix-inputs').then(r=>r.json()),fetch('/api/routing-map').then(r=>r.json()),fetch('/api/meters').then(r=>r.json()),fetch('/api/diagnostics').then(r=>r.json()),fetch('/api/dcas').then(r=>r.json())]);
  const status=pair[0],badge=document.querySelector('#connection');badge.textContent=status.mode.toUpperCase()+' · '+status.connection;badge.style.borderColor=status.online?'#4b9b70':'#a66b55';
  renderChannels(pair[1],pair[7]);renderDcas(pair[7]);renderMatrix(pair[2]);renderMatrixInputs(pair[3]);renderRouting(pair[4]);renderMeters(pair[5]);renderDiagnostics(pair[6]);if(status.mode==="simulator")renderSimulatorLogs();
+ const stripMatch=location.hash.slice(1).match(/^strip\/(ch|auxin|fxrtn|bus)\/(\d{1,2})(?:\/(\d{1,2}))?$/);
+ if(stripMatch)loadStripDetail(stripMatch[1],Number(stripMatch[2]),stripMatch[3]?Number(stripMatch[3]):null,true);
  }catch(e){document.querySelector('#connection').textContent='API unavailable';}}
 refresh();setInterval(refresh,1500);
 </script></body></html>
