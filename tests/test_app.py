@@ -23,7 +23,7 @@ def test_home_page_loads(client):
     # Low Cut is channel processing and is included in the EQ response/hover table.
     assert "low-cut-card" not in response.text
     assert "Low Cut · High-pass filter" not in response.text
-    assert "Input &amp; Preamp <span class=" in response.text
+    assert 'Input &amp; Preamp <span class="input-preamp-source">' in response.text
     assert "input-preamp-source" in response.text
     assert "input-preamp-card" in response.text
     assert "input-preamp-content{display:grid;grid-template-columns" in response.text
