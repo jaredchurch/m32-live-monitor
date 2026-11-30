@@ -1164,6 +1164,11 @@ class Simulator:
                                 (node.startswith("mix/") and field == "level")))))
                           for field, token in zip(fields, values)]
                 for path, value in zip(paths, parsed):
+                    if path.startswith("/config/userctrl/"):
+                        # User-control encoder/button assignments are string
+                        # tokens (for example F60 and O40), validated by
+                        # ConsoleState.update rather than strip-node schemas.
+                        continue
                     valid = (self.state._valid_main_node_value(path, value)
                              if path.startswith(("/main/st/", "/main/m/"))
                              else self.state._valid_strip_node_value(path, value))
