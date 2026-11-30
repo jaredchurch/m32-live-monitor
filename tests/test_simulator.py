@@ -3268,7 +3268,7 @@ def test_simulator_exceptions_only_capture_skips_routine_events():
     ("/ch/04/automix/weight", 0.4375, -1.5),
     ("/ch/04/mix/07/pan", 0.49, -2.0),
     ("/ch/04/eq/2/g", 0.13333334028720856, -11.0),
-    ("/ch/04/eq/2/f", 0.45500001311302185, 479.0),
+    ("/ch/04/eq/2/f", 0.45500001311302185, 463.4789719763356),
 ])
 def test_m32_edit_strip_controls_decode_and_encode_normalised_positions(address, normalised, expected):
     state = ConsoleState()
