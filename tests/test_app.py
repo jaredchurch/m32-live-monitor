@@ -255,6 +255,10 @@ def test_simulator_exceptions_only_capture_api_and_export(client):
     assert enabled.status_code == 200
     assert enabled.json()["capture_exceptions_only"] is True
 
+    # The simulator may receive routine startup traffic while the test client
+    # is being initialised. Clear once capture-only mode is active so this
+    # assertion tests events captured under that mode, not earlier traffic.
+    runtime.clear_events()
     runtime.record("in", "received", address="/routine")
     runtime.record("in", "unhandled_set", address="/unsupported")
 
