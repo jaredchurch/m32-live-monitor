@@ -178,7 +178,7 @@ class Simulator:
         self.last_datagram_at = None
         self.clients = set()
         self.events = deque(maxlen=log_limit)
-        self.exception_events = []
+        self.exception_events = deque(maxlen=log_limit)
         self.logging_paused = False
         self.capture_exceptions_only = False
         self.counts = Counter()
@@ -260,9 +260,10 @@ class Simulator:
             "peer": "%s:%s" % peer if peer else None,
             "detail": str(detail)[:500] if detail is not None else None,
         }
-        self.events.append(event)
         if is_exception:
             self.exception_events.append(event)
+        else:
+            self.events.append(event)
         self.counts[direction] += 1
         self.counts[outcome] += 1
         if outcome.startswith("unhandled") or outcome in ("malformed", "send_error"):
@@ -274,7 +275,8 @@ class Simulator:
         return event
 
     def snapshot(self, limit=500, direction=None, outcome=None, search=None, exceptions_only=False):
-        events = list(self.exception_events if exceptions_only else self.events)
+        events = (list(self.exception_events) if exceptions_only else
+                  sorted((*self.events, *self.exception_events), key=lambda event: event["sequence"]))
         if direction:
             events = [event for event in events if event["direction"] == direction]
         if outcome:
@@ -291,7 +293,8 @@ class Simulator:
             "started_at": self.started_at,
             "clients": ["%s:%s" % client for client in sorted(self.clients)],
             "event_count": self.sequence,
-            "retained_events": len(self.events),
+            "retained_events": len(self.events) + len(self.exception_events),
+            "retained_non_exception_events": len(self.events),
             "retained_exceptions": len(self.exception_events),
             "logging_paused": self.logging_paused,
             "capture_exceptions_only": self.capture_exceptions_only,
