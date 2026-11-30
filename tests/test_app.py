@@ -23,8 +23,10 @@ def test_home_page_loads(client):
     # Low Cut is channel processing and is included in the EQ response/hover table.
     assert "low-cut-card" not in response.text
     assert "Low Cut · High-pass filter" not in response.text
-    assert "Input &amp; Preamp" in response.text
+    assert "Input &amp; Preamp <span class=" in response.text
+    assert "input-preamp-source" in response.text
     assert "input-preamp-card" in response.text
+    assert "input-preamp-content{display:grid;grid-template-columns" in response.text
     assert "addHeaderItem('INPUT'" not in response.text
     assert "eq-lowcut" not in response.text
     assert "eq-hover-table" in response.text
@@ -40,7 +42,8 @@ def test_home_page_loads(client):
     assert "function gainEnvelopeVisual(kind,values)" in response.text
     assert "if(group.name==='gate')return gateVisual(group)" in response.text
     assert "if(group.name==='dyn')return dynamicsVisual(group)" in response.text
-    assert "((group.name==='gate'||group.name==='dyn')?groupVisual(group):'')" in response.text
+    assert "filterGroup?filterVisual(filterGroup):''" in response.text
+    assert "regularGroups=nonSendGroups.filter(g=>!['preamp','gate/filter','dyn/filter'].includes(g.name))" in response.text
     assert "Gain envelope · schematic" in response.text
     assert "Attack " in response.text and "Release " in response.text
     assert "addHeaderItem('AUTOMIX'" in response.text
