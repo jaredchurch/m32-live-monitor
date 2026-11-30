@@ -1428,6 +1428,25 @@ def test_userctrl_bank_parent_address_rejects_invalid_colour_token(token):
     assert simulator.snapshot(outcome="unhandled_set")["events"]
 
 
+@pytest.mark.parametrize("section,values,slots", [
+    ("enc", ["F60", "F61", "F62", "F63"], range(1, 5)),
+    ("btn", ["O40", "O42", "X201", "O46", "P600S", "P610S", "P620S", "P630S"], range(5, 13)),
+])
+def test_userctrl_encoder_and_button_node_sets_accept_assignment_tokens(section, values, slots):
+    state = ConsoleState()
+    simulator = Simulator(state)
+    simulator.transport = FakeTransport()
+    client = ("127.0.0.1", 50123)
+
+    simulator.handle(client, packet("/", "config/userctrl/A/%s %s" % (
+        section, " ".join(values))))
+
+    assert [state.get("/config/userctrl/A/%s/%d" % (section, slot))
+            for slot in slots] == values
+    assert simulator.snapshot(outcome="unhandled_set")["events"] == []
+    assert simulator.snapshot(outcome="handled_node_set")["events"]
+
+
 def test_userctrl_bank_nodes_return_color_encoders_and_buttons():
     state = ConsoleState()
     state.update("/config/userctrl/A/color", 3)
