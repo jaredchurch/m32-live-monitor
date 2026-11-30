@@ -35,6 +35,9 @@ def test_home_page_loads(client):
     assert "Faders/mutes independent by console preference" in response.text
     assert "strip-header-meta" in response.text
     assert "function gainEnvelopeVisual(kind,values)" in response.text
+    assert "if(group.name==='gate')return gateVisual(group)" in response.text
+    assert "if(group.name==='dyn')return dynamicsVisual(group)" in response.text
+    assert "((group.name==='gate'||group.name==='dyn')?groupVisual(group):'')" in response.text
     assert "Gain envelope · schematic" in response.text
     assert "Attack " in response.text and "Release " in response.text
     assert "addHeaderItem('AUTOMIX'" in response.text
