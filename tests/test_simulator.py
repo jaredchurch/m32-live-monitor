@@ -3128,6 +3128,29 @@ def test_gate_and_dynamics_normalised_float_controls_round_trip(address, normali
         }[address])
 
 
+@pytest.mark.parametrize("address,normalised,expected", [
+    ("/ch/04/preamp/hpf", 0.49, 20.0 * (400.0 / 20.0) ** 0.49),
+    ("/ch/04/delay/time", 0.24514709413051605, 122.8),
+    ("/ch/04/delay/time", 0.45787471532821655, 229.1),
+])
+def test_channel_hpf_and_delay_normalised_osc_controls_round_trip(address, normalised, expected):
+    state = ConsoleState()
+    simulator = Simulator(state)
+    simulator.transport = FakeTransport()
+    client = ("127.0.0.1", 50123)
+
+    simulator.handle(client, packet(address, normalised))
+
+    assert state.get(address) == pytest.approx(expected)
+    assert simulator.snapshot(outcome="handled_set")["events"][-1]["address"] == address
+    assert not simulator.snapshot(outcome="unhandled_set")["events"]
+
+    simulator.handle(client, packet(address))
+    response = OscMessage(simulator.transport.sent[-1][0])
+    assert response.address == address
+    assert response.params[0] == pytest.approx(normalised)
+
+
 @pytest.mark.parametrize("address,value", [
     ("/-stat/selidx", 0),
     ("/-stat/screen/screen", 0),
