@@ -1492,9 +1492,10 @@ def test_extended_configuration_values_can_be_read_and_set(address, value):
     assert state.get(address) == value
 
 
-def test_dp48_broadcast_is_a_one_shot_command():
+@pytest.mark.parametrize("trigger", [1, 2])
+def test_dp48_broadcast_is_a_one_shot_command(trigger):
     state = ConsoleState()
-    assert state.update("/config/dp48/broadcast", 1)
+    assert state.update("/config/dp48/broadcast", trigger)
     assert state.get("/config/dp48/broadcast") == 0
 
 
@@ -1508,7 +1509,7 @@ def test_dp48_broadcast_is_a_one_shot_command():
     ("/config/tape/autoplay", 2),
     ("/config/amixenable/Z", 1),
     ("/config/dp48/scope", 16),
-    ("/config/dp48/broadcast", 2),
+    ("/config/dp48/broadcast", 3),
     ("/config/dp48/link/25", 1),
     ("/config/dp48/assign/01", 13),
     ("/config/dp48/grpname/01", "TOO-LONG!!"),
@@ -1528,6 +1529,20 @@ def test_tape_amix_and_dp48_node_groups_return_documented_entries():
         response = OscMessage(simulator.transport.sent[-1][0])
         assert response.address == "/node"
         assert len(response.params[0].splitlines()) == count
+
+
+def test_dp48_x32node_set_accepts_m32_edit_broadcast_trigger_two():
+    simulator = Simulator(ConsoleState())
+    simulator.transport = FakeTransport()
+    client = ("127.0.0.1", 50123)
+
+    simulator.handle(client, packet("/", "config/dp48 %1110 2 AESB"))
+
+    assert simulator.state.dp48_config["scope"] == 14
+    assert simulator.state.dp48_config["broadcast"] == 0
+    assert simulator.state.dp48_config["aesAB"] == 1
+    assert simulator.snapshot(outcome="unhandled_set")["events"] == []
+    assert simulator.snapshot(outcome="handled_node_set")["events"]
 
 
 def test_extended_configuration_x32node_writes_update_state():
