@@ -2662,11 +2662,6 @@ def test_headamp_node_get_set_and_direct_osc(number):
     assert state.get("/" + prefix + "/gain") == 18.0
 
 
-@pytest.mark.parametrize(("address", "value"), [
-    ("/headamp/128/gain", 0.0), ("/headamp/000/gain", -12.5),
-    ("/headamp/000/gain", 60.5), ("/headamp/000/gain", 1.2),
-    ("/headamp/000/phantom", 2), ("/headamp/000/unknown", 1),
-])
 @pytest.mark.parametrize(("normalised", "expected_db"), [
     (0.0, -12.0),
     (0.25, 6.0),
@@ -2694,6 +2689,11 @@ def test_headamp_gain_normalised_osc_set_get_round_trip(normalised, expected_db)
     assert response.params[0] == pytest.approx(normalised)
 
 
+@pytest.mark.parametrize(("address", "value"), [
+    ("/headamp/128/gain", 0.0), ("/headamp/000/gain", -12.5),
+    ("/headamp/000/gain", 60.5), ("/headamp/000/gain", 1.2),
+    ("/headamp/000/phantom", 2), ("/headamp/000/unknown", 1),
+])
 def test_headamp_rejects_invalid_values(address, value):
     assert not ConsoleState().update(address, value)
 
