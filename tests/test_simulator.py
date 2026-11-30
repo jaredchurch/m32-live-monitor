@@ -3194,3 +3194,36 @@ def test_console_ui_status_set_messages_are_stored(address, value):
     assert address in state.received
     assert simulator.snapshot(outcome="handled_set")["events"][-1]["address"] == address
     assert not simulator.snapshot(outcome="unhandled_set")["events"]
+
+
+
+def test_simulator_keeps_separate_bounded_event_and_exception_buffers():
+    simulator = Simulator(ConsoleState(), log_limit=2)
+    for index in range(3):
+        simulator.record("in", "received", address=f"/regular/{index}")
+        simulator.record("in", "unhandled_set", address=f"/exception/{index}")
+
+    snapshot = simulator.snapshot(limit=None)
+    assert snapshot["retained_non_exception_events"] == 2
+    assert snapshot["retained_exceptions"] == 2
+    assert [event["address"] for event in snapshot["events"]] == [
+        "/regular/1", "/exception/1", "/regular/2", "/exception/2"
+    ]
+    exceptions = simulator.snapshot(limit=None, exceptions_only=True)
+    assert [event["address"] for event in exceptions["events"]] == [
+        "/exception/1", "/exception/2"
+    ]
+
+
+def test_simulator_exceptions_only_capture_skips_routine_events():
+    simulator = Simulator(ConsoleState(), log_limit=2)
+    simulator.set_capture_exceptions_only(True)
+
+    assert simulator.record("in", "received", address="/routine") is None
+    exception = simulator.record("in", "unhandled_set", address="/unsupported")
+
+    snapshot = simulator.snapshot(limit=None)
+    assert snapshot["capture_exceptions_only"] is True
+    assert snapshot["retained_non_exception_events"] == 0
+    assert snapshot["retained_exceptions"] == 1
+    assert snapshot["events"] == [exception]
