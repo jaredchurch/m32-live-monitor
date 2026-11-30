@@ -168,7 +168,7 @@ def test_channel_cards_are_keyboard_and_mouse_activatable(client):
     assert "Array.from({length:count}" in page
     assert "groupRow('DCA ASSIGNMENT',8" in page
     assert "groupRow('MUTE GROUPS',6" in page
-    assert "g.name!=='grp'" in page
+    assert "!['eq','grp','config','automix'].includes(g.name)" in page
 
 
 def test_osc_catalogue_endpoint_lists_categories_and_commands(client):
