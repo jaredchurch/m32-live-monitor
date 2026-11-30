@@ -39,6 +39,50 @@ def _encode_logf_parameter(address, value):
     return math.log(frequency / 20.0) / math.log(20000.0 / 20.0)
 
 
+
+def _strip_float_spec(address, schema):
+    """Return the schema for normalised float controls in Gate/Dynamics nodes."""
+    parts = address.strip("/").split("/")
+    if len(parts) < 4 or parts[0] not in schema:
+        return None
+    family, node, field = parts[0], "/".join(parts[2:-1]), parts[-1]
+    if node not in ("gate", "dyn"):
+        return None
+    spec = schema[family].get(node, {}).get(field)
+    if not spec or spec[4] != "float" or spec[1] is None or spec[2] is None:
+        return None
+    return spec
+
+
+def _decode_strip_float_parameter(address, value, schema):
+    """Convert M32-Edit's 0..1 Gate/Dynamics control positions to engineering units."""
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return value
+    spec = _strip_float_spec(address, schema)
+    normalised = float(value)
+    if spec is None or not 0.0 <= normalised <= 1.0:
+        return value
+    _, minimum, maximum, step, _, _ = spec
+    physical = minimum + normalised * (maximum - minimum)
+    if step:
+        physical = minimum + round((physical - minimum) / step) * step
+    return max(minimum, min(maximum, physical))
+
+
+def _encode_strip_float_parameter(address, value, schema):
+    """Convert stored Gate/Dynamics engineering units back to M32-Edit's 0..1 format."""
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return value
+    spec = _strip_float_spec(address, schema)
+    if spec is None:
+        return value
+    _, minimum, maximum, _, _, _ = spec
+    if maximum <= minimum:
+        return value
+    physical = max(minimum, min(maximum, float(value)))
+    return (physical - minimum) / (maximum - minimum)
+
+
 def _parse_osc_frequency(token):
     """Parse console frequency notation such as 1k00 (1.00 kHz), as well as plain Hz."""
     # Keep this parser aligned with the M32-Edit OSC text representation.
@@ -2053,6 +2097,8 @@ class Simulator:
                 return
             protocol_value = args[0]
             value = _decode_logf_parameter(address, protocol_value)
+            value = _decode_strip_float_parameter(
+                address, value, self.state.strip_node_schema)
             from m32_monitor.routing import ROUTING_ENUM_TOKENS, routing_enum_index
             if address in ROUTING_ENUM_TOKENS:
                 try:
@@ -2072,7 +2118,10 @@ class Simulator:
         value = self.state.get(address)
         if value is not None:
             self.record("in", "handled_get", address, args, client)
-            self.send(client, address, _encode_logf_parameter(address, value), outcome="get_response")
+            encoded = _encode_logf_parameter(address, value)
+            encoded = _encode_strip_float_parameter(
+                address, encoded, self.state.strip_node_schema)
+            self.send(client, address, encoded, outcome="get_response")
         else:
             self.record("in", "unhandled_get", address, args, client,
                         "No simulator state value or GET handler exists for this address")
