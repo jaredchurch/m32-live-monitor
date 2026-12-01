@@ -44,6 +44,10 @@ def test_home_page_loads(client):
     assert "if(group.name==='dyn')return dynamicsVisual(group)" in response.text
     assert "filterGroup?filterVisual(filterGroup):''" in response.text
     assert ".processing-section{grid-column:1/-1}" in response.text
+    assert '.detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}' in response.text
+    assert '.bus-pairs-grid{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}' in response.text
+    assert "group.name==='insert'?'FX Insert':group.name==='mix'?'Main Mix'" in response.text
+    assert "'<div class=\"bus-pairs-grid\">'+pairSections+'</div>'" in response.text
     assert "grid-template-columns:repeat(3,minmax(0,1fr))" in response.text
     assert 'class="processing-value"' in response.text
     assert "regularGroups=nonSendGroups.filter(g=>!['preamp','gate/filter','dyn/filter'].includes(g.name))" in response.text
