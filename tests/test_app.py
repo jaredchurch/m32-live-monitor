@@ -28,6 +28,14 @@ def test_health_endpoint(client):
     assert response.json() == {"status": "ok"}
 
 
+def test_console_icon_sprite_served(client):
+    response = client.get("/console-icons.svg")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("image/svg+xml")
+    assert 'id="icon-2"' in response.text
+    assert 'id="icon-74"' in response.text
+
+
 def test_home_page_loads(client):
     response = client.get("/")
     assert response.status_code == 200
@@ -53,6 +61,10 @@ def test_home_page_loads(client):
     assert "detail-matrix-preview" in response.text
     assert "const sendGroups=item.groups.filter(g=>/^mix\\/\\d{2}$/.test(g.name));" in response.text
     assert "strip-header-meta" in response.text
+    assert 'href="/console-icons.svg#icon-' in response.text
+    assert "processing-expanded-values" in response.text
+    assert "dynValueRows" not in response.text
+    assert "console-icons.png" not in response.text
     assert "function stripTitleColourStyle(value)" in response.text
     assert "background='#000000';color='#b8c0ca'" in response.text
     assert "background='#9ca3af';color='#000000'" in response.text
