@@ -53,7 +53,7 @@ def test_home_page_loads(client):
     assert "yAt(time)" in response.text
     assert "if(group.name==='gate')return gateVisual(group)" in response.text
     assert "if(group.name==='dyn')return dynamicsVisual(group)" in response.text
-    assert "filterGroup?filterVisual(filterGroup):''" in response.text
+    assert "filterVisual(filterGroup,values.keysrc)" in response.text
     assert ".processing-section{grid-column:1/-1}" in response.text
     assert '.detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}' in response.text
     assert '.bus-pairs-grid{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}' in response.text
