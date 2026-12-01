@@ -695,24 +695,21 @@ function transferGraph(kind,values){
 function gainEnvelopeVisual(kind,values){
  const get=(name,fallback)=>{const n=Number(values[name]?.value);return Number.isFinite(n)?n:fallback;};
  const attack=Math.max(0,get('attack',kind==='gate'?0:10));
- const hold=Math.max(.02,get('hold',10));
- const release=Math.max(5,get('release',100));
- const a=Math.max(1,attack),h=Math.max(1,hold),r=Math.max(1,release),total=a+h+r;
- const x1=28+244*a/total,x2=x1+244*h/total;
+ const hold=Math.max(0,get('hold',10));
+ const release=Math.max(0,get('release',100));
+ const total=Math.max(1,attack+hold+release);
+ const x0=28,xEnd=272,span=xEnd-x0;
+ const x1=x0+span*attack/total,x2=x0+span*(attack+hold)/total;
  const enabled=Boolean(get('on',0));
- let yStart,yPeak,lowLabel,highLabel,curveLabel;
- if(kind==='gate'){
-  const range=Math.max(3,Math.min(60,get('range',60)));
-  yStart=82;yPeak=18;lowLabel='-'+range+' dB';highLabel='0 dB';curveLabel='Gate attenuation envelope';
- }else{
-  const ratioValue=values.ratio?.display??values.ratio?.value??'4';
-  const ratio=Math.max(1.1,Number.parseFloat(ratioValue)||4);
-  const reduction=Math.max(3,Math.min(24,(1-1/ratio)*18));
-  yStart=82;yPeak=18;lowLabel='Gain reduction';highLabel='0 dB GR';curveLabel='Dynamics gain-reduction envelope';
- }
- const path='M28 '+yStart+' L'+x1.toFixed(1)+' '+yPeak.toFixed(1)+' L'+x2.toFixed(1)+' '+yPeak.toFixed(1)+' L272 '+yStart;
+ const range=Math.max(3,Math.min(60,get('range',60)));
+ const yStart=82,yPeak=18;
+ const curveLabel=kind==='gate'?'Gate attenuation envelope':'Dynamics gain envelope';
+ const path='M'+x0+' '+yStart+' L'+x1.toFixed(1)+' '+yPeak+' L'+x2.toFixed(1)+' '+yPeak+' L'+xEnd+' '+yStart;
  const status=kind==='gate'?(enabled?'GATE ON':'GATE OFF'):(enabled?'DYNAMICS ON':'DYNAMICS OFF');
- return '<div class="strip-visual strip-envelope"><div class="strip-gauge-label"><span>Gain envelope · schematic</span><strong class="strip-visual-status '+(enabled?'on':'off')+'">'+status+'</strong></div><svg viewBox="0 0 300 100" role="img" aria-label="'+curveLabel+' based on attack '+attack+' milliseconds, hold '+hold+' milliseconds and release '+release+' milliseconds"><path d="M28 10V84H272" fill="none" stroke="#667587"/><path d="M28 34H272M28 58H272" stroke="#293440" stroke-width=".8"/><path d="M28 '+yStart+'H272" stroke="#536273" stroke-dasharray="3 3"/><path d="'+path+'" fill="none" stroke="#78b7e0" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/><path d="M'+x1.toFixed(1)+' 10V84M'+x2.toFixed(1)+' 10V84" stroke="#e0b86b" stroke-dasharray="3 3" opacity=".7"/><g fill="#8997a6" font-size="9"><text x="28" y="96">'+lowLabel+'</text><text x="272" y="96" text-anchor="end">'+highLabel+'</text></g></svg><div class="strip-visual-foot"><span>Attack '+formatStripValue(attack)+' ms</span><span>Hold '+formatStripValue(hold)+' ms</span><span>Release '+formatStripValue(release)+' ms</span></div></div>';
+ const markers=[{x:x1,label:'Attack'},{x:x2,label:'Hold'},{x:xEnd,label:'Release'}];
+ const dots=markers.map((m,i)=>'<circle cx="'+m.x.toFixed(1)+'" cy="'+(i===0?yPeak:i===1?yPeak:yStart)+'" r="3.8" fill="#e0b86b" stroke="#17212b" stroke-width="1.2"/>').join('');
+ const timeTicks='<g fill="#8997a6" font-size="8"><text x="'+x0+'" y="97">0</text><text x="'+xEnd+'" y="97" text-anchor="end">'+formatStripValue(total)+' ms</text><text x="150" y="97" text-anchor="middle">Time (ms)</text></g>';
+ return '<div class="strip-visual strip-envelope"><div class="strip-gauge-label"><span>Gain envelope</span><strong class="strip-visual-status '+(enabled?'on':'off')+'">'+status+'</strong></div><svg viewBox="0 0 300 104" role="img" aria-label="'+curveLabel+' over time: attack '+attack+' milliseconds, hold '+hold+' milliseconds and release '+release+' milliseconds"><path d="M28 10V84H272" fill="none" stroke="#667587"/><path d="M28 34H272M28 58H272" stroke="#293440" stroke-width=".8"/><path d="'+path+'" fill="none" stroke="#78b7e0" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/><path d="M'+x1.toFixed(1)+' 10V84M'+x2.toFixed(1)+' 10V84" stroke="#e0b86b" stroke-dasharray="3 3" opacity=".65"/>'+dots+timeTicks+'</svg><div class="strip-visual-foot"><span>Attack '+formatStripValue(attack)+' ms</span><span>Hold '+formatStripValue(hold)+' ms</span><span>Release '+formatStripValue(release)+' ms</span></div></div>';
 }
 function dynamicsVisual(group){const values=stripGroupValues(group);return transferGraph('dyn',values)+gainEnvelopeVisual('dyn',values);}
 function gateVisual(group){const values=stripGroupValues(group);return transferGraph('gate',values)+gainEnvelopeVisual('gate',values);}
@@ -754,13 +751,28 @@ function mixVisual(group){
  return '<div class="strip-visual mix-visual"><div class="mix-route-head"><span class="'+(stereo?'state-ok':'state-muted')+'">'+(stereo?'STEREO BUS ON':'STEREO BUS OFF')+'</span></div><div class="strip-gauge-label"><span>Pan position</span><strong>'+(pan===0?'Centre':(pan<0?Math.abs(pan)+'% L':pan+'% R'))+'</strong></div><svg viewBox="0 0 300 34" role="img" aria-label="Pan position"><path d="M32 13H268" stroke="#3a4653" stroke-width="7" stroke-linecap="round"/><path d="M150 4V23" stroke="#8494a5" stroke-width="1.5"/><circle cx="'+x+'" cy="13" r="6" fill="#dcecf8" stroke="#78b7e0" stroke-width="2"/><g fill="#8997a6" font-size="9"><text x="32" y="32" text-anchor="middle">L</text><text x="150" y="32" text-anchor="middle">C</text><text x="268" y="32" text-anchor="middle">R</text></g></svg><div class="mix-level-row"><div class="mix-route-head"><strong>Main LR send</strong><span class="'+(enabled?'state-ok':'state-muted')+'">'+(enabled?'ON':'OFF')+'</span></div><div class="strip-gauge-label"><span>Send level</span><strong>'+esc(faderLabel)+'</strong></div><div class="level-track"><span style="width:'+(fader*100).toFixed(1)+'%"></span></div></div><div class="mix-mono-route"><div class="mix-route-head"><strong>Mono / C send</strong><span class="'+(mono?'state-ok':'state-muted')+'">'+(mono?'ON':'OFF')+'</span></div><div class="strip-gauge-label"><span>Send level</span><strong>'+esc(monoLabel)+'</strong></div><div class="level-track"><span style="width:'+(monoLevel*100).toFixed(1)+'%"></span></div></div></div>';
 }
 function filterVisual(group){
- const v=stripGroupValues(group),type=String(v.type?.display??v.type?.value??'LC12'),freq=Math.max(20,Math.min(20000,Number(v.f?.value??1000)));
+ const v=stripGroupValues(group),type=String(v.type?.display??v.type?.value??'LC12').toUpperCase(),freq=Math.max(20,Math.min(20000,Number(v.f?.value??1000)));
  const x=28+(Math.log(freq/20)/Math.log(1000))*244,enabled=Boolean(v.on?.value);
- let curve;
- if(type.startsWith('LC'))curve='M28 18 Q'+Math.max(28,x-55)+' 18 '+x+' 72 L272 72';
- else if(type.startsWith('HC'))curve='M28 72 L'+x+' 72 Q'+Math.min(272,x+55)+' 18 272 18';
- else curve='M28 72 Q'+Math.max(28,x-50)+' 72 '+x+' 18 Q'+Math.min(272,x+50)+' 72 272 72';
- return '<div class="strip-visual"><div class="strip-gauge-label"><span>Sidechain filter</span><strong>'+esc(type)+' · '+freq.toFixed(0)+' Hz</strong></div><svg viewBox="0 0 300 82" role="img" aria-label="Sidechain filter response, '+(enabled?'enabled':'disabled')+'"><path d="M28 10V72H272" fill="none" stroke="#667587"/><path d="M28 31H272M28 51H272" stroke="#293440" stroke-width=".8"/><path d="'+curve+'" fill="none" stroke="#78b7e0" stroke-width="2.5"/><path d="M'+x.toFixed(1)+' 10V72" stroke="#e0b86b" stroke-dasharray="3 3"/></svg><div class="strip-visual-foot"><span>20 Hz</span><strong class="strip-visual-status '+(enabled?'on':'off')+'">'+(enabled?'FILTER ON':'FILTER OFF')+'</strong><span>20 kHz</span></div></div>';
+ const suffix=Number((type.match(/(\\d+)$/)||[])[1]||1);
+ const steepness=Math.max(1,Math.min(10,suffix));
+ const y0=14,y3=34,yBottom=70;
+ const x3=Math.max(28,Math.min(272,x));
+ let curve,kind;
+ if(type.startsWith('LC')){
+  kind='high-pass';
+  const shoulder=Math.max(8,58/steepness);
+  curve='M28 '+yBottom+' C'+Math.max(28,x-shoulder*1.5)+' '+yBottom+' '+Math.max(28,x-shoulder)+' '+(y3+8)+' '+x3+' '+y3+' S'+Math.min(272,x+shoulder)+' '+y0+' 272 '+y0;
+ }else if(type.startsWith('HC')){
+  kind='low-pass';
+  const shoulder=Math.max(8,58/steepness);
+  curve='M28 '+y0+' C'+Math.min(272,x+shoulder*1.5)+' '+y0+' '+Math.min(272,x+shoulder)+' '+(y3-8)+' '+x3+' '+y3+' S'+Math.max(28,x-shoulder)+' '+yBottom+' 272 '+yBottom;
+ }else{
+  kind='band-pass';
+  const width=Math.max(5,42/steepness);
+  curve='M28 '+yBottom+' C'+(x-width*1.7).toFixed(1)+' '+yBottom+' '+(x-width).toFixed(1)+' '+y3+' '+x+' '+y0+' C'+(x+width).toFixed(1)+' '+y3+' '+(x+width*1.7).toFixed(1)+' '+yBottom+' 272 '+yBottom;
+ }
+ const cutLine='<path d="M28 '+y3+'H272" stroke="#e0b86b" stroke-width="1" stroke-dasharray="3 3"/>';
+ return '<div class="strip-visual"><div class="strip-gauge-label"><span>Sidechain filter</span><strong>'+esc(type)+' · '+freq.toFixed(0)+' Hz</strong></div><svg viewBox="0 0 300 82" role="img" aria-label="'+kind+' sidechain filter response at '+freq.toFixed(0)+' hertz; peak 0 decibels and dotted minus 3 decibel reference, '+(enabled?'enabled':'disabled')+'"><path d="M28 10V72H272" fill="none" stroke="#667587"/><path d="M28 '+y0+'H272" stroke="#536273" stroke-width="1"/><path d="M28 52H272" stroke="#293440" stroke-width=".8"/>'+cutLine+'<path d="'+curve+'" fill="none" stroke="#78b7e0" stroke-width="2.5" stroke-linecap="round"/><path d="M'+x.toFixed(1)+' 10V72" stroke="#8997a6" stroke-dasharray="2 3"/></svg><div class="strip-visual-foot"><span>20 Hz</span><strong class="strip-visual-status '+(enabled?'on':'off')+'">'+(enabled?'FILTER ON':'FILTER OFF')+'</strong><span>20 kHz</span></div></div>';
 }
 function insertVisual(group,allGroups=[],headamp=null){
  const v=stripGroupValues(group),enabled=Boolean(v.on?.value),position=String(v.pos?.display??v.pos?.value??'PRE').toUpperCase(),source=v.sel?.display??v.sel?.value??'OFF',pre=position==='PRE';
@@ -896,9 +908,9 @@ async function loadStripDetail(family,number,linkedNumber,quiet=false){
      }).join('');
      const heading=group.name==='dyn'?'Dynamics':group.name==='gate'?'Gate':group.name==='insert'?'FX Insert':group.name==='mix'?'Main Mix':group.name.replaceAll('/',' · ');
      if(processing){
-      const transferNames=['thr','ratio','knee','mode','det','auto','env'];
-      const envelopeNames=['attack','hold','release','range','mgain','mix'];
-      const assigned=new Set([...transferNames,...envelopeNames,'keysrc','on']);
+      const transferNames=['thr','ratio','knee','mode','det','auto','env','range'];
+      const envelopeNames=['attack','hold','release'];
+      const assigned=new Set([...transferNames,...envelopeNames,'mgain','mix','keysrc','on']);
       const extraNames=group.values.map(v=>v.name).filter(name=>!assigned.has(name));
       const values=stripGroupValues(group);
       const kind=group.name==='dyn'?'dyn':'gate';
