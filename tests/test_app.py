@@ -65,6 +65,8 @@ def test_home_page_loads(client):
     assert "strip-header-meta" in response.text
     assert 'href="/console-icons.svg#icon-' in response.text
     assert "processing-expanded-values" in response.text
+    assert ".detail-gate-preview .processing-expanded-values,.dyn-compact-card .processing-expanded-values{display:none}" in response.text
+    assert ".processing-dialog-visuals .processing-expanded-values{display:grid}" in response.text
     assert "dynValueRows" not in response.text
     assert "console-icons.png" not in response.text
     assert "function stripTitleColourStyle(value)" in response.text
