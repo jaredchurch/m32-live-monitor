@@ -923,10 +923,10 @@ async function loadStripDetail(family,number,linkedNumber,quiet=false){
    const configValues=stripGroupValues(configGroup),automixValues=stripGroupValues(automixGroup);
    const iconValue=Number(configValues.icon?.value);
    if(configValues.icon?.known===false)addHeaderItem('ICON',configValues.icon?.display??configValues.icon?.value,false);
-   else if(Number.isInteger(iconValue)&&iconValue>=2&&iconValue<=74){
-    const iconPosition=iconValue-1,iconRow=Math.floor(iconPosition/11),iconColumn=iconPosition%11;
-    headerItems.push('<span class="strip-header-item strip-header-icon" role="img" aria-label="Channel icon '+iconValue+'" title="Channel icon '+iconValue+'" style="background-position:-'+(iconColumn*26)+'px -'+(iconRow*26)+'px"></span>');
-   }
+   const hasIcon=Number.isInteger(iconValue)&&iconValue>=2&&iconValue<=74;
+   const iconPosition=hasIcon?iconValue-1:0,iconRow=Math.floor(iconPosition/11),iconColumn=iconPosition%11;
+   const iconPositionStyle=hasIcon?' style="background-position:-'+(iconColumn*26)+'px -'+(iconRow*26)+'px"':'';
+   headerItems.push('<span class="strip-header-item strip-header-icon" role="img" aria-label="Channel icon '+(Number.isInteger(iconValue)?iconValue:'not set')+'" title="Channel icon '+(Number.isInteger(iconValue)?iconValue:'not set')+'"'+iconPositionStyle+'></span>');
    // Colour and Automix are shown in their dedicated visual locations below.
    const headerMeta=headerItems.length?'<div class="strip-header-meta">'+headerItems.join('')+'</div>':'';
    const inputPreampGroup=item.groups.find(g=>g.name==='preamp');
