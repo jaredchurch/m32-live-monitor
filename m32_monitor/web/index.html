@@ -561,8 +561,8 @@ function renderChannels(channels,dcaData={}){
   const muted=Boolean(c.muted||(stereo&&c.linkedMuted));
   const mutedDcas=c.mutedDcas||[],unknownDcas=c.dcaMuteUnknown||[];
   const badges=[];
-  if(muted)badges.push('<span class="channel-muted">'+(c.stripType==='bus'?'BUS MUTED':'CHANNEL MUTED')+'</span>');
-  if(mutedDcas.length)badges.push('<span class="dca-muted">DCA MUTED · '+mutedDcas.map(n=>'DCA '+n).join(', ')+'</span>');
+  if(muted)badges.push('<span class="channel-muted">MUTED · '+(c.stripType==='bus'?'BUS':'CHANNEL')+'</span>');
+  if(mutedDcas.length)badges.push('<span class="dca-muted">MUTED · '+mutedDcas.map(n=>'DCA '+n).join(', ')+'</span>');
   if(unknownDcas.length)badges.push('<span class="dca-unknown">DCA MUTE CHECK · '+unknownDcas.map(n=>'DCA '+n).join(', ')+'</span>');
   if(!badges.length)badges.push('<span class="open">NO MUTE</span>');
   const dcaAssignments=(c.dcaLabels&&c.dcaLabels.length?c.dcaLabels:(c.dcaNumbers||[]).map(number=>({number,name:'DCA '+number})));
@@ -719,7 +719,7 @@ function transferGraph(kind,values){
  const rangeDot=kind==='gate'?'<path d="M'+xMap(rangeInput).toFixed(1)+' '+yMap(rangeInput).toFixed(1)+'V'+yMap(rangeOutput).toFixed(1)+'" stroke="#df91c8" stroke-width="1.4" stroke-dasharray="2 2"/><circle cx="'+xMap(rangeInput).toFixed(1)+'" cy="'+yMap(rangeOutput).toFixed(1)+'" r="3.5" fill="#df91c8" stroke="#18212b" stroke-width="1.2"/>':'';
  const title=kind==='dyn'?'Dynamics transfer':mode+' transfer';
  const caption=kind==='dyn'?(enabled?'DYNAMICS ON':'DYNAMICS OFF'):(enabled?'GATE · '+mode:'GATE OFF · '+mode);
- return '<div class="strip-transfer"><svg viewBox="0 0 300 112" role="img" aria-label="'+title+' curve, '+(enabled?'enabled':'disabled')+', threshold '+threshold+' dB, range '+range+' dB"><path d="M28 10V94H286" fill="none" stroke="#667587" stroke-width="1"/>'+grid+outputTicks+'<path d="M28 '+yMap(-60).toFixed(1)+'L286 '+yMap(0).toFixed(1)+'" fill="none" stroke="#536273" stroke-dasharray="3 3" stroke-width="1"/><path d="M'+thresholdX+' 10V94" stroke="#e0b86b" stroke-dasharray="4 3" stroke-width="1.2"/><path d="'+curve+'" fill="none" stroke="#78b7e0" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>'+rangeDot+thresholdDot+'</svg><div class="strip-transfer-caption"><span>-60 dB</span><strong class="strip-visual-status '+(enabled?'on':'off')+'">'+caption+'</strong><span>0 dB</span></div>'+(kind==='gate'?'<div style="display:flex;justify-content:center;gap:12px;margin-top:3px;font-size:8px;color:#8997a6"><span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#f0c674;margin-right:4px"></i>THRESHOLD</span><span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#df91c8;margin-right:4px"></i>RANGE</span></div>':'')+'</div>';
+ return '<div class="strip-transfer"><svg viewBox="0 0 300 112" role="img" aria-label="'+title+' curve, '+(enabled?'enabled':'disabled')+', threshold '+threshold+' dB, range '+range+' dB"><path d="M28 10V94H286" fill="none" stroke="#667587" stroke-width="1"/>'+grid+outputTicks+'<path d="M28 '+yMap(-60).toFixed(1)+'L286 '+yMap(0).toFixed(1)+'" fill="none" stroke="#536273" stroke-dasharray="3 3" stroke-width="1"/><path d="M'+thresholdX+' 10V94" stroke="#e0b86b" stroke-dasharray="4 3" stroke-width="1.2"/><path d="'+curve+'" fill="none" stroke="#78b7e0" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>'+rangeDot+thresholdDot+'</svg><div class="strip-transfer-caption"><span>-60 dB</span><strong class="strip-visual-status '+(enabled?'on':'off')+'">'+caption+'</strong><span>0 dB</span></div>'+'</div>';
 }
 function gainEnvelopeVisual(kind,values){
  const get=(name,fallback)=>{const n=Number(values[name]?.value);return Number.isFinite(n)?n:fallback;};
