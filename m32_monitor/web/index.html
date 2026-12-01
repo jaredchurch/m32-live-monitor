@@ -807,6 +807,17 @@ function groupVisual(group,allGroups=[],headamp=null){
  if(group.name==='insert')return insertVisual(group,allGroups,headamp);
  return '';
 }
+function stripTitleColourStyle(value){
+ const code=Number(value);
+ const foreground={1:'#ff8585',2:'#8bea9f',3:'#ffe47a',4:'#82caff',5:'#e9a0e4',6:'#75e4d8',7:'#f2f4f7'};
+ const backgrounds={9:'#d66b6b',10:'#64b77b',11:'#d9bd5a',12:'#5b9fd0',13:'#bb78b5',14:'#55b9b0',15:'#e2e8f0'};
+ let background='#242e39',color='#e9edf2';
+ if(code===0){background='#000000';color='#b8c0ca';}
+ else if(code===8){background='#9ca3af';color='#000000';}
+ else if(foreground[code]){background='#000000';color=foreground[code];}
+ else if(backgrounds[code]){background=backgrounds[code];color='#000000';}
+ return 'display:inline-block;padding:7px 11px;border-radius:6px;background:'+background+';color:'+color+';margin:0 0 8px';
+}
 let stripDetailRequestId=0;
 let stripDetailRefreshInFlight=false;
 async function loadStripDetail(family,number,linkedNumber,quiet=false){
@@ -866,7 +877,7 @@ async function loadStripDetail(family,number,linkedNumber,quiet=false){
    const delayPreview=delayGroup?'<div class="detail-delay-preview">'+delayVisual(delayGroup)+'</div>':'';
    const insertGroup=item.groups.find(g=>g.name==='insert');
    const insertPreview=insertGroup?'<div class="detail-insert-preview">'+insertVisual(insertGroup,item.groups,item.headamp)+'</div>':'';
-   const summary='<div class="detail-hero"><div><h2>'+esc(heading)+'</h2>'+headerMeta+'<div class="muted">Fader '+formatStripValue(strip.fader)+' · '+(strip.muted?'MUTED':'Not muted')+' · '+(item.mode==='simulator'?'Simulator values':'Hardware snapshot')+'</div>'+delayPreview+insertPreview+'</div><div class="detail-header-visuals"><div class="detail-eq-preview">'+eqSvg({eqBands:curveBands,eqOn:eqOn||lowCutOn})+'</div>'+mixPreview+'</div></div>'+groupAssignmentsVisual;
+   const titleStyle=stripTitleColourStyle(configValues.color?.value);\n   const summary='<div class="detail-hero"><div><h2 style="'+titleStyle+'">'+esc(heading)+'</h2>'+headerMeta+'<div class="muted">Fader '+formatStripValue(strip.fader)+' · '+(strip.muted?'MUTED':'Not muted')+' · '+(item.mode==='simulator'?'Simulator values':'Hardware snapshot')+'</div>'+delayPreview+insertPreview+'</div><div class="detail-header-visuals"><div class="detail-eq-preview">'+eqSvg({eqBands:curveBands,eqOn:eqOn||lowCutOn})+'</div>'+mixPreview+'</div></div>'+groupAssignmentsVisual;
    const sendPairs={};
    item.groups.filter(g=>/^mix\/\d{2}$/.test(g.name)).forEach(group=>{const number=Number(group.name.split('/')[1]),pairNumber=number%2?number:number-1;if(number%2){const values=Object.fromEntries(group.values.map(v=>[v.name,v]));sendPairs[pairNumber]={link:item.busLinks?.[pairNumber+'-'+(pairNumber+1)]||{linked:false,known:false},type:values.type,pan:values.pan,panFollow:values.panFollow};}});
    const sendGroups=item.groups.filter(g=>/^mix\/\d{2}$/.test(g.name));
