@@ -459,8 +459,12 @@ class ConsoleState:
                 collection = {"ch": self.channels, "auxin": self.auxins, "fxrtn": self.fx_returns}[parts[0]]
                 channel = collection[int(parts[1])]
                 path = "/".join(parts[2:])
-                if address in self.strip_nodes and not self._valid_strip_node_value(address, value):
-                    return False
+                if address in self.strip_nodes:
+                    if not self._valid_strip_node_value(address, value):
+                        return False
+                    # Keep the API-facing node snapshot in sync with the
+                    # channel convenience fields updated below.
+                    self.strip_nodes[address] = value
                 if path == "config/name" and isinstance(value, str) and len(value) <= 12:
                     channel.name = value
                 elif path == "config/color" and isinstance(value, (int, float)) and not isinstance(value, bool) and float(value).is_integer() and 0 <= int(value) <= 15:
