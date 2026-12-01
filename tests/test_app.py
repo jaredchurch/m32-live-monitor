@@ -58,7 +58,7 @@ def test_home_page_loads(client):
     assert "group.name==='insert'?'FX Insert':group.name==='mix'?'Main Mix'" in response.text
     assert "grid-template-columns:repeat(3,minmax(0,1fr))" in response.text
     assert 'class="processing-value"' in response.text
-    assert "regularGroups=nonSendGroups.filter(g=>!['preamp','gate/filter','dyn/filter'].includes(g.name))" in response.text
+    assert "regularGroups=nonSendGroups.filter(g=>!['preamp','gate/filter','dyn/filter','mix','delay'].includes(g.name))" in response.text
     assert "Gain envelope · schematic" in response.text
     assert "Attack " in response.text and "Release " in response.text
     assert "addHeaderItem('AUTOMIX'" in response.text
