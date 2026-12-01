@@ -670,7 +670,7 @@ function transferGraph(kind,values){
  const outputMin=kind==='gate'?-120:-60;
  const yMap=db=>10+(0-Math.max(outputMin,Math.min(0,db)))*84/(0-outputMin);
  const grid=kind==='gate'?'<path d="M28 52H286M114 10V94M200 10V94" stroke="#293440" stroke-width=".7"/>':'<path d="M28 24H286M28 52H286M28 80H286M114 10V94M200 10V94" stroke="#293440" stroke-width=".7"/>';
- const outputTicks=kind==='gate'?'<g fill="#8997a6" font-size="7"><text x="3" y="12">0</text><text x="3" y="54">-60</text><text x="3" y="94">-120</text></g>':'';
+ const outputTicks='';
  const smooth=t=>{const v=Math.max(0,Math.min(1,t));return v*v*(3-2*v);};
  const knee=1.2;
  const expansionRatio=mode==='EXP2'?2:mode==='EXP3'?3:4;
