@@ -50,7 +50,7 @@ def test_home_page_loads(client):
     assert "const routingGroups=regularGroups.filter(group=>['delay','insert','mix'].includes(group.name))" in response.text
     assert "'<div class=\"routing-cards-row\">'+routingSections+'</div>'" in response.text
     assert "group.name==='insert'?'FX Insert':group.name==='mix'?'Main Mix'" in response.text
-    assert "'<div class=\"bus-pairs-grid\">'+pairSections+'</div>'" in response.text
+    assert "const nonEqSections=regularSections+'<div class=\\\"routing-cards-row\\\">'+routingSections+'</div><div class=\\\"bus-pairs-grid\\\">'+pairSections+'</div>'" in response.text
     assert "grid-template-columns:repeat(3,minmax(0,1fr))" in response.text
     assert 'class="processing-value"' in response.text
     assert "regularGroups=nonSendGroups.filter(g=>!['preamp','gate/filter','dyn/filter'].includes(g.name))" in response.text
