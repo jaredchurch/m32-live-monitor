@@ -210,3 +210,39 @@ def test_hardware_monitor_can_queue_full_refresh():
     assert not monitor.refresh_requested.is_set()
     monitor.request_full_refresh()
     assert monitor.refresh_requested.is_set()
+
+
+def test_hardware_monitor_decodes_normalized_main_mix_pan_response():
+    state = ConsoleState()
+    monitor = HardwareMonitor(state, "192.0.2.10", 10023, "127.0.0.1", 10024)
+    address = "/ch/10/mix/pan"
+
+    monitor._process_datagram(message(address, 0.75).dgram)
+
+    assert state.strip_nodes[address] == 50.0
+    assert state.get(address) == 50.0
+    assert address in state.received
+    assert monitor.diagnostics.counters["invalid_responses"] == 0
+
+
+def test_hardware_monitor_decodes_normalized_bus_send_pan_response():
+    state = ConsoleState()
+    monitor = HardwareMonitor(state, "192.0.2.10", 10023, "127.0.0.1", 10024)
+    address = "/ch/10/mix/01/pan"
+
+    monitor._process_datagram(message(address, 0.25).dgram)
+
+    assert state.strip_nodes[address] == -50.0
+    assert address in state.received
+    assert monitor.diagnostics.counters["invalid_responses"] == 0
+
+
+def test_hardware_monitor_preserves_engineering_scale_pan_values():
+    state = ConsoleState()
+    monitor = HardwareMonitor(state, "192.0.2.10", 10023, "127.0.0.1", 10024)
+    address = "/ch/10/mix/pan"
+
+    monitor._process_datagram(message(address, -60.0).dgram)
+
+    assert state.strip_nodes[address] == -60.0
+    assert monitor.diagnostics.counters["invalid_responses"] == 0
