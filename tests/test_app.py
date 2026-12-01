@@ -1,11 +1,23 @@
+from dataclasses import replace
+
 import pytest
 from fastapi.testclient import TestClient
 
+import m32_monitor.main as main
 from m32_monitor.main import app
 
 
 @pytest.fixture
-def client():
+def client(monkeypatch):
+    # Keep tests independent of a locally running M32 simulator or persisted
+    # hardware-mode configuration. Port 0 asks the OS for a free UDP port.
+    test_settings = replace(
+        main.settings,
+        mode="simulator",
+        simulator_host="127.0.0.1",
+        simulator_port=0,
+    )
+    monkeypatch.setattr(main, "settings", test_settings)
     with TestClient(app) as test_client:
         yield test_client
 
