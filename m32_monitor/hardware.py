@@ -204,14 +204,22 @@ class HardwareMonitor:
 
     @staticmethod
     def _decode_osc_parameter_value(address, value):
-        """Convert normalized X32/M32 EQ floats to their engineering values."""
+        """Convert normalized X32/M32 pan and EQ floats to engineering values."""
         parts = address.strip("/").split("/")
-        if (len(parts) < 5 or parts[-3] != "eq"
-                or parts[-1] not in ("f", "g", "q")
-                or isinstance(value, bool) or not isinstance(value, (int, float))):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
             return value
         normalized = float(value)
         if not 0.0 <= normalized <= 1.0:
+            return value
+        # M32-Edit reports pan/balance as a normalized control position.
+        # State and UI use the console's -100 (left) to +100 (right) scale.
+        is_main_pan = (len(parts) == 4 and parts[0] in ("ch", "auxin", "fxrtn", "bus", "mtx")
+                       and parts[2:] == ["mix", "pan"])
+        is_send_pan = (len(parts) == 5 and parts[0] in ("ch", "auxin", "fxrtn")
+                       and parts[2] == "mix" and parts[4] == "pan")
+        if is_main_pan or is_send_pan:
+            return round((-100.0 + normalized * 200.0) / 2.0) * 2.0
+        if len(parts) < 5 or parts[-3] != "eq" or parts[-1] not in ("f", "g", "q"):
             return value
         field_name = parts[-1]
         if field_name == "f":
