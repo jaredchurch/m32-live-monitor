@@ -14,6 +14,8 @@ from m32_monitor.simulator import Simulator
 from m32_monitor.state import ConsoleState
 from m32_monitor.scenarios import apply_scenario, list_scenarios
 from m32_monitor.osc_catalogue import catalogue_snapshot
+from pythonosc.osc_packet import OscPacket, ParseError
+from pythonosc.osc_message_builder import OscMessageBuilder
 
 settings=get_settings()
 state=ConsoleState()
@@ -159,6 +161,58 @@ async def restart_monitor():
     asyncio.create_task(_restart_process())
     return {"status": "restarting",
             "message": "Monitor is restarting. The dashboard will reconnect shortly."}
+
+@app.get("/api/discover")
+def discover_consoles():
+    """Discover M32/X32 consoles responding to OSC info broadcasts on the local LAN."""
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+    sock.settimeout(0.25)
+    devices = {}
+    try:
+        sock.bind(("", 0))
+        for address in ("/xinfo", "/info"):
+            builder = OscMessageBuilder(address=address)
+            sock.sendto(builder.build().dgram, ("255.255.255.255", 10023))
+        deadline = asyncio.get_event_loop_policy().get_event_loop().time() + 2.0
+        while True:
+            remaining = deadline - asyncio.get_event_loop_policy().get_event_loop().time()
+            if remaining <= 0:
+                break
+            sock.settimeout(min(0.25, remaining))
+            try:
+                packet_data, peer = sock.recvfrom(4096)
+            except socket.timeout:
+                continue
+            try:
+                packet = OscPacket(packet_data)
+            except ParseError:
+                continue
+            for timed_message in packet.messages:
+                message = timed_message.message
+                if message.address not in ("/xinfo", "/info"):
+                    continue
+                fields = [str(value) for value in message.params]
+                joined = " ".join(fields).upper()
+                model = next((token for token in ("M32", "X32") if token in joined), None)
+                if not model:
+                    continue
+                firmware = next((value for value in reversed(fields)
+                                 if value and value[0].isdigit() and "." in value), None)
+                name = next((value for value in fields
+                             if value and value.upper() not in
+                             ("OSC-SERVER", "M32", "X32") and
+                             not (value[0].isdigit() and "." in value)), None)
+                devices[peer[0]] = {
+                    "ip": peer[0], "model": model,
+                    "name": name or model, "firmware": firmware,
+                    "details": fields,
+                }
+    finally:
+        sock.close()
+    return {"devices": sorted(devices.values(), key=lambda device: device["ip"]),
+            "message": "No M32/X32 consoles responded." if not devices else None}
+
 
 @app.get("/api/status")
 def status():
