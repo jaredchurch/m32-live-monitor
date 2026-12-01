@@ -1301,12 +1301,10 @@ class ConsoleState:
     @staticmethod
     def source_label(source):
         if source == 0: return "OFF"
-        if 1 <= source <= 32: return "IN%02d" % source
-        if 33 <= source <= 38: return "AUX%d" % (source - 32)
-        if source == 39: return "USB L"
-        if source == 40: return "USB R"
-        if 41 <= source <= 48: return "FX%d%s" % ((source - 41) // 2 + 1, "L" if (source - 41) % 2 == 0 else "R")
-        if 49 <= source <= 64: return "BUS%02d" % (source - 48)
+        # M32 channel source IDs 24-55 select physical inputs IN01-IN32.
+        if 24 <= source <= 55: return "IN%02d" % (source - 23)
+        if 1 <= source <= 23: return "SRC %d" % source
+        if 56 <= source <= 64: return "SRC %d" % source
         return "SRC %d" % source
 
     def visible_channels(self, include_off=False):
