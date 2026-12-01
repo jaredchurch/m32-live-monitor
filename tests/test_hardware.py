@@ -214,6 +214,7 @@ def test_hardware_monitor_can_queue_full_refresh():
 
 def test_hardware_monitor_decodes_normalized_main_mix_pan_response():
     state = ConsoleState()
+    state.mode = "hardware"
     monitor = HardwareMonitor(state, "192.0.2.10", 10023, "127.0.0.1", 10024)
     address = "/ch/10/mix/pan"
 
@@ -227,6 +228,7 @@ def test_hardware_monitor_decodes_normalized_main_mix_pan_response():
 
 def test_hardware_monitor_decodes_normalized_bus_send_pan_response():
     state = ConsoleState()
+    state.mode = "hardware"
     monitor = HardwareMonitor(state, "192.0.2.10", 10023, "127.0.0.1", 10024)
     address = "/ch/10/mix/01/pan"
 
@@ -239,6 +241,7 @@ def test_hardware_monitor_decodes_normalized_bus_send_pan_response():
 
 def test_hardware_monitor_preserves_engineering_scale_pan_values():
     state = ConsoleState()
+    state.mode = "hardware"
     monitor = HardwareMonitor(state, "192.0.2.10", 10023, "127.0.0.1", 10024)
     address = "/ch/10/mix/pan"
 
