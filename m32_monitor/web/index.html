@@ -915,6 +915,7 @@ async function loadStripDetail(family,number,linkedNumber,quiet=false){
      const visual=groupVisual(group,item.groups,item.headamp);
      return '<section class="detail-section"><h3>'+esc(heading)+'</h3>'+visual+'<div class="detail-values">'+rows+'</div></section>';
     };
+   const regularSections=detailGroups.map(renderDetailGroup).join('');
    const pairSections=sendGroups.filter(group=>Number(group.name.split('/')[1])%2===1).map(group=>{const number=Number(group.name.split('/')[1]),partner=item.groups.find(candidate=>candidate.name==='mix/'+String(number+1).padStart(2,'0'));const pair=sendPairs[number];const label=item.family==='bus'?'MATRIX':'BUS';return '<section class="detail-section"><h3>'+label+' pair '+String(number).padStart(2,'0')+' + '+String(number+1).padStart(2,'0')+'</h3>'+sendPairVisual(group,partner,pair,label,busNames)+'</section>';}).join('');
    const nonEqSections=regularSections+'<div class="bus-pairs-grid">'+pairSections+'</div>';
    return inputCard+summary+'<div class="detail-grid">'+nonEqSections+'</div>';
