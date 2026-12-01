@@ -426,9 +426,17 @@ class ConsoleState:
             self.config_links[family][pair] = int(value)
             self.received.add(address)
             return True
-        if not address.startswith(("/config/solo/", "/config/talk/", "/config/userrout/", "/fx/", "/outputs/main/", "/outputs/aux/", "/outputs/p16/", "/outputs/aes/", "/outputs/rec/")) and self.routing.update(address, value):
-            self.received.add(address)
-            return True
+        if not address.startswith(("/config/solo/", "/config/talk/", "/config/userrout/", "/fx/", "/outputs/main/", "/outputs/aux/", "/outputs/p16/", "/outputs/aes/", "/outputs/rec/")):
+            # Pan and insert addresses also appear in the routing inventory.
+            # Keep those diagnostic values, but do not let the routing handler
+            # bypass the strip snapshot consumed by the strip-detail API.
+            if address in self.strip_nodes and not self._valid_strip_node_value(address, value):
+                return False
+            if self.routing.update(address, value):
+                if address in self.strip_nodes:
+                    self.strip_nodes[address] = value
+                self.received.add(address)
+                return True
         if address in self.console_status:
             if (isinstance(value, bool) or not isinstance(value, (int, float))
                     or not math.isfinite(float(value)) or float(value) != int(value)
