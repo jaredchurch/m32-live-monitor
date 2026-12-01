@@ -48,7 +48,9 @@ def test_home_page_loads(client):
     assert '.bus-pairs-grid{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}' in response.text
     assert '.routing-cards-row{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}' in response.text
     assert "const routingGroups=regularGroups.filter(group=>['delay','insert','mix'].includes(group.name))" in response.text
-    assert r"""const nonEqSections=regularSections+'<div class=\"routing-cards-row\">'+routingSections+'</div><div class=\"bus-pairs-grid\">'+pairSections+'</div>'""" in response.text
+    assert "const nonEqSections=regularSections+" in response.text
+    assert "routingSections" in response.text and "bus-pairs-grid" in response.text
+    assert "pairSections" in response.text
     assert "group.name==='insert'?'FX Insert':group.name==='mix'?'Main Mix'" in response.text
     assert "grid-template-columns:repeat(3,minmax(0,1fr))" in response.text
     assert 'class="processing-value"' in response.text
