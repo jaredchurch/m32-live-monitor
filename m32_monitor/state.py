@@ -1301,10 +1301,15 @@ class ConsoleState:
     @staticmethod
     def source_label(source):
         if source == 0: return "OFF"
-        # M32 channel source IDs 24-55 select physical inputs IN01-IN32.
+        # M32 source IDs: IN01-IN32 = 24-55, AUX1-8 = 56-63,
+        # FX returns = 64-71, and buses = 72-87.
         if 24 <= source <= 55: return "IN%02d" % (source - 23)
-        if 1 <= source <= 23: return "SRC %d" % source
-        if 56 <= source <= 64: return "SRC %d" % source
+        if 56 <= source <= 63: return "AUX%d" % (source - 55)
+        if 64 <= source <= 71:
+            fx_number = (source - 64) // 2 + 1
+            side = "L" if (source - 64) % 2 == 0 else "R"
+            return "FX%d%s" % (fx_number, side)
+        if 72 <= source <= 87: return "BUS%02d" % (source - 71)
         return "SRC %d" % source
 
     def visible_channels(self, include_off=False):
