@@ -667,7 +667,9 @@ function transferGraph(kind,values){
  const mode=kind==='gate'?(typeof rawMode==='number'||/^\\d+$/.test(String(rawMode))?gateModes[Number(rawMode)]||'GATE':String(rawMode||'GATE').toUpperCase()):String(rawMode||'COMP').toUpperCase();
  const enabled=Boolean(get('on',0));
  const xMap=db=>28+(Math.max(-60,Math.min(0,db))+60)*4.3;
- const yMap=db=>10+(0-Math.max(-60,Math.min(0,db)))*1.4;
+ const outputMin=kind==='gate'?-120:-60;
+ const yMap=db=>10+(0-Math.max(outputMin,Math.min(0,db)))*84/(0-outputMin);
+ const grid=kind==='gate'?'<path d="M28 52H286M114 10V94M200 10V94" stroke="#293440" stroke-width=".7"/>':'<path d="M28 24H286M28 52H286M28 80H286M114 10V94M200 10V94" stroke="#293440" stroke-width=".7"/>';
  const smooth=t=>{const v=Math.max(0,Math.min(1,t));return v*v*(3-2*v);};
  const knee=1.2;
  const points=[];
@@ -699,7 +701,7 @@ function transferGraph(kind,values){
  const thresholdX=xMap(threshold).toFixed(1);
  const title=kind==='dyn'?'Dynamics transfer':mode+' transfer';
  const caption=kind==='dyn'?(enabled?'DYNAMICS ON':'DYNAMICS OFF'):(enabled?'GATE · '+mode:'GATE OFF · '+mode);
- return '<div class="strip-transfer"><svg viewBox="0 0 300 112" role="img" aria-label="'+title+' curve, '+(enabled?'enabled':'disabled')+', threshold '+threshold+' dB, range '+range+' dB"><path d="M28 10V94H286" fill="none" stroke="#667587" stroke-width="1"/><path d="M28 24H286M28 52H286M28 80H286M114 10V94M200 10V94" stroke="#293440" stroke-width=".7"/><path d="M28 94L286 10" fill="none" stroke="#536273" stroke-dasharray="3 3" stroke-width="1"/><path d="M'+thresholdX+' 10V94" stroke="#e0b86b" stroke-dasharray="4 3" stroke-width="1.2"/><path d="'+curve+'" fill="none" stroke="#78b7e0" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg><div class="strip-transfer-caption"><span>-60 dB</span><strong class="strip-visual-status '+(enabled?'on':'off')+'">'+caption+'</strong><span>0 dB</span></div></div>';
+ return '<div class="strip-transfer"><svg viewBox="0 0 300 112" role="img" aria-label="'+title+' curve, '+(enabled?'enabled':'disabled')+', threshold '+threshold+' dB, range '+range+' dB"><path d="M28 10V94H286" fill="none" stroke="#667587" stroke-width="1"/>'+grid+'<path d="M28 '+yMap(-60).toFixed(1)+'L286 '+yMap(0).toFixed(1)+'" fill="none" stroke="#536273" stroke-dasharray="3 3" stroke-width="1"/><path d="M'+thresholdX+' 10V94" stroke="#e0b86b" stroke-dasharray="4 3" stroke-width="1.2"/><path d="'+curve+'" fill="none" stroke="#78b7e0" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg><div class="strip-transfer-caption"><span>-60 dB</span><strong class="strip-visual-status '+(enabled?'on':'off')+'">'+caption+'</strong><span>0 dB</span></div></div>';
 }
 function gainEnvelopeVisual(kind,values){
  const get=(name,fallback)=>{const n=Number(values[name]?.value);return Number.isFinite(n)?n:fallback;};
