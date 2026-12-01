@@ -53,9 +53,8 @@ def test_home_page_loads(client):
     assert "INSERT ON" in response.text and "INSERT OFF" in response.text
     assert "<div class=\"insert-path\">" not in response.text
     assert "Position: '+esc(position)" not in response.text
-    assert "</div>'+delayPreview+'</div><div class=\"detail-header-visuals\">" in response.text
-    assert "const regularGroups=nonSendGroups.filter(g=>!['preamp','gate/filter','dyn/filter','mix','delay'].includes(g.name))" in response.text
-    assert "'delay','insert'].includes(g.name)" in response.text
+    assert "'+delayPreview+insertPreview+'</div><div class=\"detail-header-visuals\">" in response.text
+    assert "const regularGroups=nonSendGroups.filter(g=>!['preamp','gate/filter','dyn/filter','mix','delay','insert'].includes(g.name))" in response.text
     assert "const nonEqSections=regularSections+" in response.text
     assert "bus-pairs-grid" in response.text
     assert "pairSections" in response.text
