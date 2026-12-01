@@ -35,7 +35,11 @@ h1{font-size:24px;margin:0}h2{font-size:17px;margin:0 0 12px}.muted{color:#9ca8b
 .channel.off strong{font-size:13px}.channel.off span{font-size:11px;margin-top:5px}
 .mute-state{display:flex;gap:5px;flex-wrap:wrap;margin-top:9px}
 .mute-state span{font-size:10px;font-weight:700;border-radius:4px;padding:3px 5px;letter-spacing:.02em}
-.channel-muted{background:#48282c;color:#ffb2b2}
+.mute-state .mute-status{display:inline-flex;align-items:center;min-height:19px}
+.mute-state .mute-none{background:#20372d;color:#9ce0b4}
+.mute-state .mute-channel{background:#48282c;color:#ffb2b2}
+.mute-state .mute-dca{background:#493b20;color:#f4d28b}
+.mute-state .mute-both{background:#542c42;color:#ffc0e1}
 .dca-muted{background:#493b20;color:#f4d28b}
 .dca-unknown{background:#333b45;color:#c4ccd5}
 .dca-chip{background:#27394b;color:#b8d8f5;border:1px solid #3d5d78}
@@ -559,11 +563,11 @@ function renderChannels(channels,dcaData={}){
   const source=stereo?c.sourceLabel+' + '+c.linkedSource:c.sourceLabel;
   const muted=Boolean(c.muted||(stereo&&c.linkedMuted));
   const mutedDcas=c.mutedDcas||[],unknownDcas=c.dcaMuteUnknown||[];
-  const badges=[];
-  if(muted)badges.push('<span class="channel-muted">MUTED · '+(c.stripType==='bus'?'BUS':'CHANNEL')+'</span>');
-  if(mutedDcas.length)badges.push('<span class="channel-muted">MUTED · DCA '+mutedDcas.join(', DCA ')+'</span>');
+  const channelMuteLabel=c.stripType==='bus'?'BUS':'CHANNEL';
+  const muteState=muted?(mutedDcas.length?'BOTH · CHANNEL + DCA':'CHANNEL MUTE'):mutedDcas.length?'DCA MUTE':'NO MUTE';
+  const muteClass=muted?(mutedDcas.length?'mute-both':'mute-channel'):mutedDcas.length?'mute-dca':'mute-none';
+  const badges=['<span class="mute-status '+muteClass+'">'+muteState+'</span>'];
   if(unknownDcas.length)badges.push('<span class="dca-unknown">DCA MUTE CHECK · '+unknownDcas.map(n=>'DCA '+n).join(', ')+'</span>');
-  if(!badges.length)badges.push('<span class="open">NO MUTE</span>');
   const dcaAssignments=(c.dcaLabels&&c.dcaLabels.length?c.dcaLabels:(c.dcaNumbers||[]).map(number=>({number,name:'DCA '+number})));
   const dcaChips=dcaAssignments.map(d=>'<span class="dca-chip'+(d.muted?' dca-muted':'')+'" title="'+esc(d.muted?'Assigned · DCA muted':'Assigned to '+(d.name||('DCA '+d.number)))+'">'+esc(d.name||('DCA '+d.number))+'</span>').join('');
   const dcaDisplay='<div class="dca-assignment"><span class="dca-assignment-label">DCA</span>'+(dcaChips|| (c.dcaAssignmentKnown===false?'<span class="dca-check">CHECK · not received</span>':'<span class="dca-none">NONE</span>'))+'</div>';
