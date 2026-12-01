@@ -886,25 +886,35 @@ async function loadStripDetail(family,number,linkedNumber,quiet=false){
    const nonSendGroups=item.groups.filter(g=>!['eq','grp','config','automix'].includes(g.name)&&!g.name.startsWith('eq/')&&!sendGroupNames.has(g.name));
    const regularGroups=nonSendGroups.filter(g=>!['preamp','gate/filter','dyn/filter','mix','delay','insert'].includes(g.name));
    const detailGroups=regularGroups;
-   const renderDetailGroup=group=>{
-    const filterGroup=group.name==='gate'||group.name==='dyn'?item.groups.find(g=>g.name===group.name+'/filter'):null;
-    const processing=group.name==='dyn'||group.name==='gate';
-    const rowsFor=(sourceGroup,omitEnabled=false)=>sourceGroup.values.filter(v=>!(omitEnabled&&v.name==='on')).map(v=>{
-     const label=stripFieldNames[v.name]||v.name.replace(/([A-Z])/g,' $1').replace(/^./,x=>x.toUpperCase());
-     const value=v.display===null||v.display===undefined?formatStripValue(v.value):formatStripValue(v.display);
-     const valueHtml='<div class="value '+(!v.known?'unknown':'')+'">'+esc(value)+(v.known?'':' · CHECK')+'</div>';
-     return processing?'<div class="processing-value"><div class="key">'+esc(label)+'</div>'+valueHtml+'</div>':'<div class="key">'+esc(label)+'</div>'+valueHtml;
-    }).join('');
-    const heading=group.name==='dyn'?'Dynamics':group.name==='gate'?'Gate':group.name==='insert'?'FX Insert':group.name==='mix'?'Main Mix':group.name.replaceAll('/',' · ');
-    if(processing){
-     const mainVisual=group.name==='dyn'?dynamicsVisual(group):gateVisual(group);
-     const filterSection=filterGroup?'<div class="processing-chart-group">'+filterVisual(filterGroup)+'<div class="detail-values processing-values">'+rowsFor(filterGroup,true)+'</div></div>':'';
-     return '<section class="detail-section processing-section"><h3>'+esc(heading)+'</h3><div class="processing-visuals"><div class="processing-chart-group">'+mainVisual+'<div class="detail-values processing-values">'+rowsFor(group,true)+'</div></div>'+filterSection+'</div></section>';
-    }
-    const rows=rowsFor(group),visual=groupVisual(group,item.groups,item.headamp);
-    return '<section class="detail-section"><h3>'+esc(heading)+'</h3>'+visual+'<div class="detail-values">'+rows+'</div></section>';
-   };
-   const regularSections=detailGroups.map(renderDetailGroup).join('');
+    const renderDetailGroup=group=>{
+     const filterGroup=group.name==='gate'||group.name==='dyn'?item.groups.find(g=>g.name===group.name+'/filter'):null;
+     const processing=group.name==='dyn'||group.name==='gate';
+     const rowsFor=(sourceGroup,names)=>sourceGroup.values.filter(v=>v.name!=='on'&&(!names||names.includes(v.name))).map(v=>{
+      const label=stripFieldNames[v.name]||v.name.replace(/([A-Z])/g,' $1').replace(/^./,x=>x.toUpperCase());
+      const value=v.display===null||v.display===undefined?formatStripValue(v.value):formatStripValue(v.display);
+      return '<div class="processing-value"><div class="key">'+esc(label)+'</div><div class="value '+(!v.known?'unknown':'')+'">'+esc(value)+(v.known?'':' · CHECK')+'</div></div>';
+     }).join('');
+     const heading=group.name==='dyn'?'Dynamics':group.name==='gate'?'Gate':group.name==='insert'?'FX Insert':group.name==='mix'?'Main Mix':group.name.replaceAll('/',' · ');
+     if(processing){
+      const transferNames=['thr','ratio','knee','mode','det','keysrc','auto','env'];
+      const envelopeNames=['attack','hold','release','range','mgain','mix'];
+      const assigned=new Set([...transferNames,...envelopeNames,'on']);
+      const extraNames=group.values.map(v=>v.name).filter(name=>!assigned.has(name));
+      const values=stripGroupValues(group);
+      const kind=group.name==='dyn'?'dyn':'gate';
+      const charts='<div class="processing-chart-group">'+transferGraph(kind,values)+'<div class="processing-values">'+rowsFor(group,transferNames.concat(extraNames))+'</div></div>'+
+       '<div class="processing-chart-group">'+gainEnvelopeVisual(kind,values)+'<div class="processing-values">'+rowsFor(group,envelopeNames)+'</div></div>'+
+       (filterGroup?'<div class="processing-chart-group">'+filterVisual(filterGroup)+'<div class="processing-values">'+rowsFor(filterGroup,null)+'</div></div>':'');
+      return '<section class="detail-section processing-section"><h3>'+esc(heading)+'</h3><div class="processing-visuals">'+charts+'</div></section>';
+     }
+     const rows=group.values.map(v=>{
+      const label=stripFieldNames[v.name]||v.name.replace(/([A-Z])/g,' $1').replace(/^./,x=>x.toUpperCase());
+      const value=v.display===null||v.display===undefined?formatStripValue(v.value):formatStripValue(v.display);
+      return '<div class="key">'+esc(label)+'</div><div class="value '+(!v.known?'unknown':'')+'">'+esc(value)+(v.known?'':' · CHECK')+'</div>';
+     }).join('');
+     const visual=groupVisual(group,item.groups,item.headamp);
+     return '<section class="detail-section"><h3>'+esc(heading)+'</h3>'+visual+'<div class="detail-values">'+rows+'</div></section>';
+    };
    const pairSections=sendGroups.filter(group=>Number(group.name.split('/')[1])%2===1).map(group=>{const number=Number(group.name.split('/')[1]),partner=item.groups.find(candidate=>candidate.name==='mix/'+String(number+1).padStart(2,'0'));const pair=sendPairs[number];const label=item.family==='bus'?'MATRIX':'BUS';return '<section class="detail-section"><h3>'+label+' pair '+String(number).padStart(2,'0')+' + '+String(number+1).padStart(2,'0')+'</h3>'+sendPairVisual(group,partner,pair,label,busNames)+'</section>';}).join('');
    const nonEqSections=regularSections+'<div class="bus-pairs-grid">'+pairSections+'</div>';
    return inputCard+summary+'<div class="detail-grid">'+nonEqSections+'</div>';
