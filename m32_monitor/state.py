@@ -325,7 +325,9 @@ class ConsoleState:
             for n in range(1, 9)
         }
         self.mute_groups = {n: False for n in range(1, 7)}
-        self.dca_mutes_enabled = None
+        # The simulator models the console's normal DCA mute behaviour by default.
+        # Hardware mode resets this to unknown until the console reports its preference.
+        self.dca_mutes_enabled = True
         self.hard_mutes_enabled = None
         self.buses = {
             n: {"number": n, "name": "Bus %02d" % n, "icon": 1, "colour": 1, "on": True, "fader": 0.75, "dca_mask": 0, "mute_mask": 0}
