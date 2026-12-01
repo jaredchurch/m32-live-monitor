@@ -73,7 +73,7 @@ def test_home_page_loads(client):
     assert 'class="processing-value"' in response.text
     assert "regularGroups=nonSendGroups.filter(g=>!['preamp','gate/filter','dyn/filter','mix','delay','insert'].includes(g.name))" in response.text
     assert "<span>Gain envelope</span>" in response.text
-    assert "Attack " in response.text and "Release " in response.text
+    assert " over time: attack " in response.text and " milliseconds and release " in response.text
     assert "addHeaderItem('AUTOMIX'" in response.text
     assert "Input &amp; Preamp" in response.text
     assert "input-preamp-card" in response.text
