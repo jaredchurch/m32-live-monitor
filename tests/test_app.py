@@ -49,7 +49,7 @@ def test_home_page_loads(client):
     assert '.routing-cards-row{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}' in response.text
     # Delay and Main Mix visuals now live in the strip header, not lower routing cards.
     assert "const delayPreview=delayGroup?'<div class=\"detail-delay-preview\">'+delayVisual(delayGroup)+'</div>':''" in response.text
-    assert ">'+delayPreview+'</div><div class=\"detail-header-visuals\">" in response.text
+    assert "</div>'+delayPreview+'</div><div class=\"detail-header-visuals\">" in response.text
     assert "const regularGroups=nonSendGroups.filter(g=>!['preamp','gate/filter','dyn/filter','mix','delay'].includes(g.name))" in response.text
     assert "const routingGroups=regularGroups.filter(group=>['insert'].includes(group.name))" in response.text
     assert "const nonEqSections=regularSections+" in response.text
