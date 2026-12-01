@@ -7,6 +7,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 import socket
+import time
 from fastapi.responses import FileResponse
 from m32_monitor.config import get_settings, read_ui_config, save_ui_config
 from m32_monitor.hardware import HardwareMonitor
@@ -174,9 +175,9 @@ def discover_consoles():
         for address in ("/xinfo", "/info"):
             builder = OscMessageBuilder(address=address)
             sock.sendto(builder.build().dgram, ("255.255.255.255", 10023))
-        deadline = asyncio.get_event_loop_policy().get_event_loop().time() + 2.0
+        deadline = time.monotonic() + 2.0
         while True:
-            remaining = deadline - asyncio.get_event_loop_policy().get_event_loop().time()
+            remaining = deadline - time.monotonic()
             if remaining <= 0:
                 break
             sock.settimeout(min(0.25, remaining))
