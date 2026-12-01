@@ -131,7 +131,9 @@ def _decode_strip_fader_parameter(address, value):
     if len(parts) == 4 and parts[0] in ("ch", "auxin", "fxrtn") and parts[2] == "automix" and parts[3] == "weight":
         physical = -12.0 + normalised * 24.0
         return round(physical * 2.0) / 2.0
-    if len(parts) == 5 and parts[2] == "mix" and parts[4] == "pan":
+    if ((len(parts) == 4 and parts[0] in ("ch", "auxin", "fxrtn")
+            and parts[2:] == ["mix", "pan"])
+            or (len(parts) == 5 and parts[2] == "mix" and parts[4] == "pan")):
         return round((-100.0 + normalised * 200.0) / 2.0) * 2.0
     if len(parts) == 5 and parts[2] == "eq" and parts[3].isdigit():
         if parts[4] == "f":
@@ -149,7 +151,9 @@ def _encode_strip_fader_parameter(address, value):
     physical = float(value)
     if len(parts) == 4 and parts[0] in ("ch", "auxin", "fxrtn") and parts[2:] == ["automix", "weight"]:
         return (max(-12.0, min(12.0, physical)) + 12.0) / 24.0
-    if len(parts) == 5 and parts[2] == "mix" and parts[4] == "pan":
+    if ((len(parts) == 4 and parts[0] in ("ch", "auxin", "fxrtn")
+            and parts[2:] == ["mix", "pan"])
+            or (len(parts) == 5 and parts[2] == "mix" and parts[4] == "pan")):
         return (max(-100.0, min(100.0, physical)) + 100.0) / 200.0
     if len(parts) == 5 and parts[2] == "eq" and parts[3].isdigit():
         if parts[4] == "f":
