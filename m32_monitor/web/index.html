@@ -697,9 +697,10 @@ function gainEnvelopeVisual(kind,values){
  const attack=Math.max(0,get('attack',kind==='gate'?0:10));
  const hold=Math.max(0,get('hold',10));
  const release=Math.max(0,get('release',100));
- const total=Math.max(1,attack+hold+release);
+ const envelopeScale=6120;
  const x0=28,xEnd=272,span=xEnd-x0;
- const x1=x0+span*attack/total,x2=x0+span*(attack+hold)/total;
+ const x1=x0+span*Math.min(attack,envelopeScale)/envelopeScale;
+ const x2=x0+span*Math.min(attack+hold,envelopeScale)/envelopeScale;
  const enabled=Boolean(get('on',0));
  const autoTime=Boolean(get('auto',0)),autoKnown=values.auto?.known!==false;
  const envValue=values.env?.display??(Number(values.env?.value)===0?'LIN':Number(values.env?.value)===1?'LOG':null);
@@ -713,7 +714,7 @@ function gainEnvelopeVisual(kind,values){
  const status=kind==='gate'?(enabled?'GATE ON':'GATE OFF'):(enabled?'DYNAMICS ON':'DYNAMICS OFF');
  const markers=[{x:x1,label:'Attack'},{x:x2,label:'Hold'},{x:xEnd,label:'Release'}];
  const dots=markers.map((m,i)=>'<circle cx="'+m.x.toFixed(1)+'" cy="'+(i===0?yPeak:i===1?yPeak:yStart)+'" r="3.8" fill="#e0b86b" stroke="#17212b" stroke-width="1.2"/>').join('');
- const timeTicks='<g fill="#8997a6" font-size="8"><text x="'+x0+'" y="97">0</text><text x="'+xEnd+'" y="97" text-anchor="end">'+formatStripValue(total)+' ms</text><text x="150" y="97" text-anchor="middle">Time (ms)</text></g>';
+ const timeTicks='<g fill="#8997a6" font-size="8"><text x="'+x0+'" y="97">0</text><text x="'+xEnd+'" y="97" text-anchor="end">'+envelopeScale+' ms</text><text x="150" y="97" text-anchor="middle">Time (ms)</text></g>';
  return '<div class="strip-visual strip-envelope"><div class="strip-gauge-label"><span>Gain envelope</span><strong class="strip-visual-status '+(enabled?'on':'off')+'">'+status+'</strong></div><svg viewBox="0 0 300 104" role="img" aria-label="'+curveLabel+' over time: attack '+attack+' milliseconds, hold '+hold+' milliseconds and release '+release+' milliseconds"><path d="M28 10V84H272" fill="none" stroke="#667587"/><path d="M28 34H272M28 58H272" stroke="#293440" stroke-width=".8"/><path d="'+path+'" fill="none" stroke="#78b7e0" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/><path d="M'+x1.toFixed(1)+' 10V84M'+x2.toFixed(1)+' 10V84" stroke="#e0b86b" stroke-dasharray="3 3" opacity=".65"/>'+dots+timeTicks+'</svg><div class="strip-visual-foot"><strong class="strip-visual-status '+(autoTime&&autoKnown?'on':'off')+'">'+(autoKnown?(autoTime?'AUTO TIME ON':'AUTO TIME OFF'):'AUTO TIME CHECK')+'</strong><strong class="strip-visual-status '+(envKnown?'on':'off')+'">'+(envKnown?'ENV '+esc(String(envValue??'—')):values.env?'ENV CHECK':'ENV N/A')+'</strong>'+(kind==='dyn'?'<strong class="strip-visual-status '+(detectorKnown?'on':'off')+'">'+(detectorKnown?'DET '+esc(String(detectorValue??'—')):values.det?'DET CHECK':'DET N/A')+'</strong>':'')+'</div></div>';
 }
 function dynamicsVisual(group){const values=stripGroupValues(group);return transferGraph('dyn',values)+gainEnvelopeVisual('dyn',values);}
