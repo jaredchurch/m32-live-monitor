@@ -52,11 +52,11 @@ def home():
 def favicon():
     return FileResponse(Path(__file__).parent/"web"/"favicon.svg", media_type="image/svg+xml")
 
-@app.get("/console-icons.png", include_in_schema=False)
-def console_icons():
+@app.get("/console-icons.svg", include_in_schema=False)
+def console_icons_svg():
     return FileResponse(
-        Path(__file__).parent/"web"/"console-icons.png",
-        media_type="image/png",
+        Path(__file__).parent/"web"/"console-icons.svg",
+        media_type="image/svg+xml",
         headers={"Cache-Control": "no-cache"},
     )
 
