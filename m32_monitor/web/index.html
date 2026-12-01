@@ -961,7 +961,8 @@ async function loadStripDetail(family,number,linkedNumber,quiet=false){
       const extraNames=group.values.map(v=>v.name).filter(name=>!assigned.has(name));
       const values=stripGroupValues(group);
       const kind=group.name==='dyn'?'dyn':'gate';
-      const charts='<div class="processing-chart-group">'+transferGraph(kind,values)+'<div class="processing-values">'+rowsFor(group,transferNames.concat(extraNames))+'</div></div>'+
+      const transferValues=kind==='gate'?'':'<div class="processing-values">'+rowsFor(group,transferNames.concat(extraNames))+'</div>';
+      const charts='<div class="processing-chart-group">'+transferGraph(kind,values)+transferValues+'</div>'+
        '<div class="processing-chart-group">'+gainEnvelopeVisual(kind,values)+'</div>'+
        (filterGroup?'<div class="processing-chart-group">'+filterVisual(filterGroup,values.keysrc)+'</div>':'');
       return '<section class="detail-section processing-section"><h3>'+esc(heading)+'</h3><div class="processing-visuals">'+charts+'</div></section>';
