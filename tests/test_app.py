@@ -32,8 +32,10 @@ def test_console_icon_sprite_served(client):
     response = client.get("/console-icons.svg")
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("image/svg+xml")
+    assert response.text.count("<symbol id=") == 74
     assert 'id="icon-2"' in response.text
     assert 'id="icon-74"' in response.text
+    assert '<symbol id="icon-1" viewBox="0 0 64 64"></symbol>' in response.text
 
 
 def test_home_page_loads(client):
