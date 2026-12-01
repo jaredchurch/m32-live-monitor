@@ -15,6 +15,10 @@ A local-first browser dashboard for monitoring a Midas M32. It runs natively on 
 
 **M32-Edit compatibility remains experimental and incomplete.** The simulator is not a full console emulator, and live M32-Edit startup/transfer compatibility still needs validation against captured traffic. However, the repository now includes a real `Jared.scn` acceptance fixture: automated tests import all 2,118 scene records through the OSC text SET path, request every distinct source node through `/node`, re-import the exported node records, and compare the complete persisted `ConsoleState` (including strips, routing, FX, DCAs, outputs, headamps and global configuration). This proves a complete semantic round trip for the data represented in that fixture; it does not yet implement the M32 show-file/cue/snippet lifecycle or prove every possible firmware field and scene variant. Any address shown as `unhandled_get` or `unhandled_set` remains a concrete compatibility gap to investigate.
 
+## Third-party assets
+
+The 74 M32/X32 console scribble-strip icons are vectorized from the individual BMP assets in [mamarguerat/behringer-icons](https://github.com/mamarguerat/behringer-icons). The icon artwork is distributed under GPL-3.0; attribution and the full license text are in `m32_monitor/web/console-icons-LICENSE.txt`.
+
 ## Run locally
 
 Requirements: Python 3.11+.
