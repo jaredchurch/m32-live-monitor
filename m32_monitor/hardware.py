@@ -27,6 +27,9 @@ class HardwareMonitor:
         self.sock.setblocking(False)
         self.sock.bind((self.listen_host, self.listen_port))
         self.state.mode = "hardware"
+        # Do not carry simulator/default preference assumptions into a live console session.
+        self.state.dca_mutes_enabled = None
+        self.state.hard_mutes_enabled = None
         self.state.received.clear()
         self.state.routing.values.clear()
         self.state.meters.clear()
