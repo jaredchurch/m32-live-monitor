@@ -753,7 +753,7 @@ function mixVisual(group){
 function filterVisual(group){
  const v=stripGroupValues(group),type=String(v.type?.display??v.type?.value??'LC12').toUpperCase(),freq=Math.max(20,Math.min(20000,Number(v.f?.value??1000)));
  const enabled=Boolean(v.on?.value),xMap=f=>28+(Math.log(Math.max(20,Math.min(20000,f))/20)/Math.log(1000))*244;
- const x=xMap(freq),suffixMatch=type.match(/(\\d+)$/),typeNumber=suffixMatch?Number(suffixMatch[1]):1;
+ const x=xMap(freq),suffixMatch=type.match(/(\d+)$/),typeNumber=suffixMatch?Number(suffixMatch[1]):1;
  const order=Math.max(1,Math.min(10,Number.isFinite(typeNumber)?typeNumber:1));
  const yMap=db=>12+Math.max(0,Math.min(48,-db))*1.45;
  const y0=yMap(0),y3=yMap(-3.0103),yBottom=yMap(-48);
