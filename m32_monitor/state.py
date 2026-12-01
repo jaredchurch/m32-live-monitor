@@ -430,7 +430,8 @@ class ConsoleState:
             # Pan and insert addresses also appear in the routing inventory.
             # Keep those diagnostic values, but do not let the routing handler
             # bypass the strip snapshot consumed by the strip-detail API.
-            is_strip_pan = address in self.strip_nodes and address.endswith("/mix/pan")
+            is_strip_pan = (address in self.strip_nodes and address.endswith("/mix/pan")
+                            and address.strip("/").split("/", 1)[0] in ("ch", "auxin", "fxrtn", "bus"))
             if is_strip_pan and not self._valid_strip_node_value(address, value):
                 return False
             if self.routing.update(address, value):
