@@ -44,7 +44,7 @@ h1{font-size:24px;margin:0}h2{font-size:17px;margin:0 0 12px}.muted{color:#9ca8b
 .dca-assignment .dca-chip{font-size:10px;font-weight:700;padding:3px 6px;border-radius:4px}
 .dca-none{color:#9ca8b6;background:#252d37;border:1px solid #3a4653;border-radius:4px;padding:3px 6px}
 .dca-check{color:#f4d28b;background:#493b20;border:1px solid #8a6b2d;border-radius:4px;padding:3px 6px}
-.eq-display{position:relative;margin-top:7px;height:58px}.eq-mini{width:100%;height:52px;display:block;background:#111820;border:1px solid #303b48;border-radius:5px}.eq-hover-preview{position:fixed;z-index:99999;pointer-events:none;background:#111820;border:1px solid #526579;border-radius:8px;padding:9px;box-shadow:0 10px 30px #000d;display:block}.eq-hover-preview .eq-mini{display:block;width:100%;max-width:none;height:156px;margin:0}.eq-hover-preview .eq-caption{font-size:11px;margin-top:5px}.eq-hover-values{font-size:12px;color:#e9edf2;border-top:1px solid #344454;margin-top:8px;padding:7px 3px 2px}.eq-hover-title{font-weight:700;margin:0 0 6px}.eq-hover-table{display:table;width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-size:12px}.eq-hover-table th,.eq-hover-table td{padding:5px 9px;text-align:left;border:1px solid #344454;white-space:normal;overflow-wrap:anywhere}.eq-hover-table th{background:#202b36;color:#b9c9d8}.eq-hover-table td:first-child{position:static;background:transparent;min-width:0;font-weight:650}.eq-hover-table td:not(:first-child){font-variant-numeric:tabular-nums}.eq-caption{font-size:10px}
+.eq-display{position:relative;margin-top:7px;height:58px}.eq-mini{width:100%;height:52px;display:block;background:#111820;border:1px solid #303b48;border-radius:5px}.eq-dialog-open{position:absolute;z-index:2;right:5px;top:5px;border:1px solid #526579;border-radius:5px;background:#263544;color:#dcecf8;padding:3px 7px;font-size:9px;font-weight:800;cursor:pointer}.eq-dialog-open:hover,.eq-dialog-open:focus{background:#38516a;outline:2px solid #78b7e0}.eq-dialog-overlay{position:fixed;inset:0;z-index:100000;background:#080c11f2;display:flex;flex-direction:column;padding:18px;box-sizing:border-box}.eq-dialog-panel{position:relative;display:flex;flex-direction:column;flex:1;min-height:0;width:100%;background:#141c25;border:1px solid #526579;border-radius:12px;padding:20px;box-sizing:border-box;overflow:auto}.eq-dialog-close{position:fixed;z-index:2;top:24px;right:26px;border:1px solid #71869a;border-radius:6px;background:#303f4e;color:#fff;padding:8px 13px;font-size:13px;font-weight:800;cursor:pointer}.eq-dialog-heading{font-size:20px;font-weight:750;margin:0 100px 14px 0;color:#e9f1f8}.eq-dialog-graph{width:100%;height:clamp(180px,32vh,360px);display:block;background:#101720;border:1px solid #303b48;border-radius:8px}.eq-dialog-panel .eq-caption{font-size:12px;margin:8px 0 18px}.eq-dialog-values{font-size:14px;color:#e9edf2;min-width:0}.eq-dialog-values .eq-hover-table{display:table;width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;font-size:14px}.eq-dialog-values .eq-hover-table th,.eq-dialog-values .eq-hover-table td{padding:10px 12px;text-align:left;border:1px solid #344454;white-space:normal;overflow-wrap:anywhere}.eq-dialog-values .eq-hover-table th{background:#202b36;color:#b9c9d8}.eq-dialog-values .eq-hover-table td:first-child{font-weight:650}.eq-dialog-values .eq-hover-table td:not(:first-child){font-variant-numeric:tabular-nums}.eq-caption{font-size:10px}
 .eq-caption{display:flex;justify-content:space-between;color:#8997a6;font-size:9px;margin-top:2px}
 .channel-head{display:flex;align-items:center;gap:9px;margin-bottom:14px}.swatch{width:10px;height:30px;border-radius:4px;background:var(--strip)}
 .name{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.number{font-size:11px;color:#9ca8b6;margin-top:3px}
@@ -539,7 +539,7 @@ function eqSvg(c){
   return {setting:'Band '+eqIndex,type,frequency:frequency.toFixed(0)+' Hz',gain:(gain>0?'+':'')+gain.toFixed(1)+' dB',q:q.toFixed(2)};
  });
  const tooltip=JSON.stringify(tooltipRows);
- return '<div class="eq-display" data-tooltip="'+esc(tooltip)+'"><svg class="eq-mini" viewBox="0 0 140 52" role="img" aria-label="Equaliser response curve" title="Hover for EQ settings"><title>Equaliser response curve</title><path d="M2 26H138" stroke="#667587" stroke-width="1" stroke-dasharray="2 2"/><path d="M2 6H138M2 46H138" stroke="#293440" stroke-width=".6"/><path d="M36 4V48M70 4V48M104 4V48" stroke="#293440" stroke-width=".6"/><path d="'+pts.join(' ')+'" fill="none" stroke="'+colour+'" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"'+dash+'/>'+bandMarkers+'</svg><div class="eq-caption"><span>20 Hz</span><span>'+(c.eqOn?'EQ ON':'EQ BYPASSED · SETTINGS')+'</span><span>20 kHz</span></div></div>';
+ return '<div class="eq-display" data-tooltip="'+esc(tooltip)+'"><button class="eq-dialog-open" type="button" aria-label="Open full EQ details" title="View EQ details" onclick="event.stopPropagation();openEqDialog(this)">DETAILS ↗</button><svg class="eq-mini" viewBox="0 0 140 52" role="img" aria-label="Equaliser response curve"><title>Equaliser response curve</title><path d="M2 26H138" stroke="#667587" stroke-width="1" stroke-dasharray="2 2"/><path d="M2 6H138M2 46H138" stroke="#293440" stroke-width=".6"/><path d="M36 4V48M70 4V48M104 4V48" stroke="#293440" stroke-width=".6"/><path d="'+pts.join(' ')+'" fill="none" stroke="'+colour+'" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"'+dash+'/>'+bandMarkers+'</svg><div class="eq-caption"><span>20 Hz</span><span>'+(c.eqOn?'EQ ON':'EQ BYPASSED · SETTINGS')+'</span><span>20 kHz</span></div></div>';
 }
 let dcaNames={};
 function renderChannels(channels,dcaData={}){
@@ -562,7 +562,7 @@ function renderChannels(channels,dcaData={}){
   const mutedDcas=c.mutedDcas||[],unknownDcas=c.dcaMuteUnknown||[];
   const badges=[];
   if(muted)badges.push('<span class="channel-muted">MUTED · '+(c.stripType==='bus'?'BUS':'CHANNEL')+'</span>');
-  if(mutedDcas.length)badges.push('<span class="dca-muted">MUTED · '+mutedDcas.map(n=>'DCA '+n).join(', ')+'</span>');
+  if(mutedDcas.length)badges.push('<span class="channel-muted">MUTED · DCA '+mutedDcas.join(', DCA ')+'</span>');
   if(unknownDcas.length)badges.push('<span class="dca-unknown">DCA MUTE CHECK · '+unknownDcas.map(n=>'DCA '+n).join(', ')+'</span>');
   if(!badges.length)badges.push('<span class="open">NO MUTE</span>');
   const dcaAssignments=(c.dcaLabels&&c.dcaLabels.length?c.dcaLabels:(c.dcaNumbers||[]).map(number=>({number,name:'DCA '+number})));
@@ -942,7 +942,7 @@ async function loadStripDetail(family,number,linkedNumber,quiet=false){
    const insertGroup=item.groups.find(g=>g.name==='insert');
    const insertPreview=insertGroup?'<div class="detail-insert-preview">'+insertVisual(insertGroup,item.groups,item.headamp)+'</div>':'';
    const titleStyle=stripTitleColourStyle(configValues.color?.value);
-   const summary='<div class="detail-hero"><div><h2 style="'+titleStyle+'">'+esc(heading)+'</h2>'+headerMeta+'<div class="muted">Fader '+formatStripValue(strip.fader)+' · '+(strip.muted?'MUTED':'Not muted')+' · '+(item.mode==='simulator'?'Simulator values':'Hardware snapshot')+'</div>'+delayPreview+insertPreview+'</div><div class="detail-header-visuals"><div class="detail-eq-stack"><div class="detail-eq-preview">'+eqSvg({eqBands:curveBands,eqOn:eqOn||lowCutOn})+'</div>'+gatePreview+'</div>'+mixPreview+matrixPreview+'</div></div>'+groupAssignmentsVisual;
+   const summary='<div class="detail-hero"><div><h2 style="'+titleStyle+'">'+esc(heading)+'</h2>'+headerMeta+'<div class="muted">Fader '+formatStripValue(strip.fader)+' · '+(strip.muted?'MUTED':'Not muted')+' · '+(item.mode==='simulator'?'Simulator values':'Hardware snapshot')+'</div>'+delayPreview+insertPreview+'</div><div class="detail-header-visuals"><div class="detail-eq-stack">'+gatePreview+'<div class="detail-eq-preview">'+eqSvg({eqBands:curveBands,eqOn:eqOn||lowCutOn})+'</div></div>'+mixPreview+matrixPreview+'</div></div>'+groupAssignmentsVisual;
    const sendPairs={};
    item.groups.filter(g=>/^mix\/\d{2}$/.test(g.name)).forEach(group=>{const number=Number(group.name.split('/')[1]),pairNumber=number%2?number:number-1;if(number%2){const values=Object.fromEntries(group.values.map(v=>[v.name,v]));sendPairs[pairNumber]={link:item.busLinks?.[pairNumber+'-'+(pairNumber+1)]||{linked:false,known:false},type:values.type,pan:values.pan,panFollow:values.panFollow};}});
    const sendGroupNames=new Set(sendGroups.map(g=>g.name));
@@ -1001,36 +1001,40 @@ document.querySelector('#dca-back').addEventListener('click',()=>{location.hash=
 document.querySelector('#channels').addEventListener('click',event=>{
  openStripCard(event.target.closest('.channel[data-strip-family]'));
 });
-let eqHoverPreview=null;
-document.addEventListener('pointerover',event=>{
- const display=event.target.closest('.eq-display:not(.eq-hover-preview)');
- if(!display||display.contains(event.relatedTarget))return;
- if(eqHoverPreview){eqHoverPreview.remove();eqHoverPreview=null;}
- const rect=display.getBoundingClientRect();
- const width=Math.min(Math.max(rect.width*3,420),window.innerWidth-24);
- eqHoverPreview=display.cloneNode(true);
- eqHoverPreview.classList.add('eq-hover-preview');
- eqHoverPreview.style.position='fixed';
- eqHoverPreview.style.left=Math.max(12,Math.min(rect.left,window.innerWidth-width-12))+'px';
- eqHoverPreview.style.top=Math.max(12,Math.min(rect.top-8,window.innerHeight-300))+'px';
- eqHoverPreview.style.width=width+'px';
- eqHoverPreview.style.height='auto';
- const graph=eqHoverPreview.querySelector('.eq-mini');
- graph.style.width='100%';
- graph.style.height='156px';
- const values=document.createElement('div');
- values.className='eq-hover-values';
+function openEqDialog(button){
+ const display=button?.closest('.eq-display');
+ if(!display)return;
  let rows=[];
  try{rows=JSON.parse(display.dataset.tooltip||'[]');}catch(_error){}
+ const overlay=document.createElement('div');
+ overlay.className='eq-dialog-overlay';
+ overlay.setAttribute('role','dialog');
+ overlay.setAttribute('aria-modal','true');
+ overlay.setAttribute('aria-label','Equaliser settings');
+ const panel=document.createElement('div');
+ panel.className='eq-dialog-panel';
+ const close=document.createElement('button');
+ close.type='button';close.className='eq-dialog-close';close.textContent='CLOSE ✕';close.setAttribute('aria-label','Close EQ details');
+ const heading=document.createElement('h2');
+ heading.className='eq-dialog-heading';heading.textContent='Equaliser details';
+ const graph=display.querySelector('.eq-mini').cloneNode(true);
+ graph.classList.add('eq-dialog-graph');
+ const caption=display.querySelector('.eq-caption')?.cloneNode(true);
+ const values=document.createElement('div');
+ values.className='eq-dialog-values';
  values.innerHTML='<div class="eq-hover-title">EQ settings</div><table class="eq-hover-table"><thead><tr><th>Setting</th><th>Type</th><th>Frequency</th><th>Gain</th><th>Q / Slope</th></tr></thead><tbody>'+(rows.length?rows.map(row=>'<tr><td>'+esc(row.setting)+'</td><td>'+esc(row.type||'Unknown')+'</td><td>'+esc(row.frequency)+'</td><td>'+esc(row.gain)+'</td><td>'+esc(row.q)+'</td></tr>').join(''):'<tr><td colspan="5">No EQ settings received</td></tr>')+'</tbody></table>';
- eqHoverPreview.appendChild(values);
- document.body.appendChild(eqHoverPreview);
-});
-document.addEventListener('pointerout',event=>{
- const display=event.target.closest('.eq-display:not(.eq-hover-preview)');
- if(!display||display.contains(event.relatedTarget))return;
- if(eqHoverPreview){eqHoverPreview.remove();eqHoverPreview=null;}
-});
+ panel.append(heading,graph);
+ if(caption)panel.appendChild(caption);
+ panel.appendChild(values);
+ overlay.append(close,panel);
+ const closeDialog=()=>{overlay.remove();document.removeEventListener('keydown',onKey);};
+ const onKey=event=>{if(event.key==='Escape')closeDialog();};
+ close.addEventListener('click',closeDialog);
+ overlay.addEventListener('click',event=>{if(event.target===overlay)closeDialog();});
+ document.addEventListener('keydown',onKey);
+ document.body.appendChild(overlay);
+ close.focus();
+}
 document.querySelector('#channels').addEventListener('keydown',event=>{
  if(event.key!=='Enter'&&event.key!==' ')return;
  const card=event.target.closest('.channel[data-strip-family]');
