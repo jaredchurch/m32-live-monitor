@@ -54,20 +54,23 @@ def apply_scenario(state, scenario_id):
 
     for number,name,source,colour in specs:
         channel=state.channels[number]
-        channel.name,channel.source,channel.colour=name,source,colour
-        channel.connected=source>0
+        # Scenario source values are physical input numbers (1-32); the M32
+        # channel source enum offsets those inputs to IDs 24-55.
+        source_id = source + 23 if source else 0
+        channel.name,channel.source,channel.colour=name,source_id,colour
+        channel.connected=source_id>0
         channel.fader=0.68+(number%4)*0.07
         channel.sends={1:{"on":True,"level":0.65},2:{"on":True,"level":0.55}}
         channel.send_types={1:4,2:4}
         channel.dca_mask=1 if number<=4 else 2 if number<=8 else 0
         channel.mute_mask=1 if number in (2,3) else 0
 
-    for number,name,source in ((1,"Wireless IEM",33),(2,"Playback Aux",34)):
+    for number,name,source in ((1,"Wireless IEM",56),(2,"Playback Aux",57)):
         aux=state.auxins[number]
         aux.name,aux.source,aux.connected,aux.colour,aux.fader=name,source,True,3,0.7
     for number,name in ((1,"Hall Reverb L"),(2,"Hall Reverb R"),(3,"Plate L"),(4,"Plate R")):
         fx=state.fx_returns[number]
-        fx.name,fx.colour,fx.connected,fx.source,fx.fader=name,5,True,40+number,0.65
+        fx.name,fx.colour,fx.connected,fx.source,fx.fader=name,5,True,63+number,0.65
     state.dcas[1].update(name="Vocals",on=True,fader=0.78)
     state.dcas[2].update(name="Band",on=True,fader=0.82)
 
