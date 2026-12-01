@@ -763,9 +763,9 @@ function preampVisual(group){
  return visualGauge('Preamp trim',trim,-18,18,' dB',true)+'<div class="strip-state-row"><span>Polarity</span><strong class="'+(invert?'state-warn':'state-ok')+'">'+(invert?'INVERTED':'NORMAL')+'</strong></div>';
 }
 function delayVisual(group){
- const v=stripGroupValues(group),time=Math.max(.3,Math.min(500,Number(v.time?.value??.3))),enabled=Boolean(v.on?.value);
- const pct=Math.max(0,Math.min(100,Math.log(time/.3)/Math.log(500/.3)*100));
- return '<div class="strip-visual delay-visual"><div class="strip-gauge-label"><span>Delay time</span><strong>'+time.toFixed(2)+' ms</strong></div><div class="delay-scale"><span style="width:'+pct+'%"></span><i></i></div><div class="strip-visual-foot"><span>0.3 ms</span><strong class="'+(enabled?'state-ok':'state-muted')+'">'+(enabled?'DELAY ON':'BYPASSED')+'</strong><span>500 ms</span></div></div>';
+ const v=stripGroupValues(group),time=Math.max(.3,Math.min(500,Number(v.time?.value??.3))),distance=time*.343,enabled=Boolean(v.on?.value);
+ const pct=Math.max(0,Math.min(100,time/500*100));
+ return '<div class="strip-visual delay-visual"><div class="strip-gauge-label"><span>Delay time</span><strong>'+time.toFixed(2)+' ms · ≈ '+distance.toFixed(1)+' m</strong></div><div class="delay-scale"><span style="width:'+pct+'%"></span><i></i></div><div class="strip-visual-foot"><span>0 ms</span><strong class="'+(enabled?'state-ok':'state-muted')+'">'+(enabled?'DELAY ON':'BYPASSED')+'</strong><span>500 ms</span></div></div>';
 }
 function phantomVisual(headamp){
  const known=Boolean(headamp?.phantomKnown),enabled=Boolean(headamp?.phantom);
