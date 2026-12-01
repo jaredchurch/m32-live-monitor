@@ -20,10 +20,11 @@ def test_channel_parameter_updates():
     assert channel.muted is True
 
 def test_source_label_decoding():
-    assert ConsoleState.source_label(1)=="IN01"
-    assert ConsoleState.source_label(33)=="AUX1"
-    assert ConsoleState.source_label(41)=="FX1L"
-    assert ConsoleState.source_label(49)=="BUS01"
+    assert ConsoleState.source_label(24)=="IN01"
+    assert ConsoleState.source_label(33)=="IN10"
+    assert ConsoleState.source_label(56)=="AUX1"
+    assert ConsoleState.source_label(64)=="FX1L"
+    assert ConsoleState.source_label(72)=="BUS01"
 
 def test_hardware_connection_times_out():
     state=ConsoleState()
