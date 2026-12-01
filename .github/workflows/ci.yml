@@ -21,6 +21,21 @@ jobs:
         run: python -m pip install -e ".[dev]"
       - name: Compile
         run: python -m compileall -q m32_monitor tests
+      - name: Set up Node.js for browser script validation
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check embedded browser JavaScript syntax
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path("m32_monitor/web/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script>(.*?)</script>", source, re.DOTALL)
+          assert len(scripts) == 1, f"Expected one script block, found {len(scripts)}"
+          Path("/tmp/m32-dashboard.js").write_text(scripts[0], encoding="utf-8")
+          PY
+          node --check /tmp/m32-dashboard.js
       - name: Test
         run: pytest
 
