@@ -39,6 +39,10 @@ def test_home_page_loads(client):
     assert "group.values.filter(item=>!['on','level','pan','type','panFollow'].includes(item.name))" in response.text
     assert "Faders/mutes independent by console preference" in response.text
     assert "strip-header-meta" in response.text
+    assert "function stripTitleColourStyle(value)" in response.text
+    assert "background='#000000';color='#b8c0ca'" in response.text
+    assert "background='#9ca3af';color='#000000'" in response.text
+    assert "backgrounds={9:'#d66b6b',10:'#64b77b',11:'#d9bd5a',12:'#5b9fd0',13:'#bb78b5',14:'#55b9b0',15:'#e2e8f0'}" in response.text
     assert "function gainEnvelopeVisual(kind,values)" in response.text
     assert "if(group.name==='gate')return gateVisual(group)" in response.text
     assert "if(group.name==='dyn')return dynamicsVisual(group)" in response.text
