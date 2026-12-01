@@ -52,6 +52,14 @@ def home():
 def favicon():
     return FileResponse(Path(__file__).parent/"web"/"favicon.svg", media_type="image/svg+xml")
 
+@app.get("/console-icons.png", include_in_schema=False)
+def console_icons():
+    return FileResponse(
+        Path(__file__).parent/"web"/"console-icons.png",
+        media_type="image/png",
+        headers={"Cache-Control": "no-cache"},
+    )
+
 @app.get("/health")
 def health():
     return {"status":"ok"}
@@ -354,11 +362,12 @@ def strip_detail(family: str, number: int):
         for pair, value in state.config_links[link_family].items()
     }
     headamp = None
-    if family == "ch" and 1 <= int(strip.get("source") or 0) <= 32:
-        # Input source IN01..IN32 selects the corresponding headamp slot.
-        # Headamp OSC indices are zero-based.
+    if family == "ch" and 24 <= int(strip.get("source") or 0) <= 55:
+        # Channel source IDs 24-55 represent IN01-IN32. Headamp OSC
+        # indices are zero-based, so source ID 24 maps to /headamp/000.
         source_number = int(strip["source"])
-        headamp_index = source_number - 1
+        input_number = source_number - 23
+        headamp_index = input_number - 1
         headamp_address = "/headamp/%03d/phantom" % headamp_index
         headamp_state = state.headamps[headamp_index]
         headamp = {
