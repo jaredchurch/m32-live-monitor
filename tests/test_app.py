@@ -45,7 +45,12 @@ def test_home_page_loads(client):
     assert "backgrounds={9:'#d66b6b',10:'#64b77b',11:'#d9bd5a',12:'#5b9fd0',13:'#bb78b5',14:'#55b9b0',15:'#e2e8f0'}" in response.text
     assert "function gainEnvelopeVisual(kind,values)" in response.text
     assert ";\\n   const summary=" not in response.text
-    assert "yStart=82;yPeak=18;lowLabel='Gain reduction';highLabel='0 dB GR'" in response.text
+    # Envelope timing is plotted against a fixed 6120 ms axis, with each stage
+    # ending at its configured cumulative time rather than stretching to chart width.
+    assert "const yStart=82,yPeak=18;" in response.text
+    assert "const envelopeScale=6120;" in response.text
+    assert "attackEnd=attack,holdEnd=attack+hold,releaseEnd=holdEnd+release" in response.text
+    assert "yAt(time)" in response.text
     assert "if(group.name==='gate')return gateVisual(group)" in response.text
     assert "if(group.name==='dyn')return dynamicsVisual(group)" in response.text
     assert "filterGroup?filterVisual(filterGroup):''" in response.text
