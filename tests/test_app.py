@@ -79,13 +79,13 @@ def test_home_page_loads(client):
     assert "<div class=\"insert-path\">" not in response.text
     assert "Position: '+esc(position)" not in response.text
     assert "'+delayPreview+insertPreview+'</div><div class=\"detail-header-visuals\">" in response.text
-    assert "const regularGroups=nonSendGroups.filter(g=>!['preamp','gate/filter','dyn/filter','mix','delay','insert'].includes(g.name))" in response.text
+    assert "const regularGroups=nonSendGroups.filter(g=>!['preamp','gate','gate/filter','dyn/filter','mix','delay','insert'].includes(g.name))" in response.text
     assert "const nonEqSections=regularSections+" in response.text
     assert "bus-pairs-grid" in response.text
     assert "pairSections" in response.text
     assert "grid-template-columns:repeat(3,minmax(0,1fr))" in response.text
     assert 'class="processing-value"' in response.text
-    assert "regularGroups=nonSendGroups.filter(g=>!['preamp','gate/filter','dyn/filter','mix','delay','insert'].includes(g.name))" in response.text
+    assert "regularGroups=nonSendGroups.filter(g=>!['preamp','gate','gate/filter','dyn/filter','mix','delay','insert'].includes(g.name))" in response.text
     assert "<span>Gain envelope</span>" in response.text
     assert " over time: attack " in response.text and " milliseconds and release " in response.text
     assert "addHeaderItem('AUTOMIX'" in response.text
