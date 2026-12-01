@@ -49,7 +49,9 @@ def test_home_page_loads(client):
     assert "send-pair-columns" in response.text
     assert "send-pair-shared" in response.text
     assert "group.values.filter(item=>!['on','level','pan','type','panFollow'].includes(item.name))" in response.text
-    assert "Faders/mutes independent by console preference" in response.text
+    assert "mix-vertical-meter" in response.text
+    assert "detail-matrix-preview" in response.text
+    assert "const sendGroups=item.groups.filter(g=>/^mix\\/\\d{2}$/.test(g.name));" in response.text
     assert "strip-header-meta" in response.text
     assert "function stripTitleColourStyle(value)" in response.text
     assert "background='#000000';color='#b8c0ca'" in response.text
