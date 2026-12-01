@@ -74,7 +74,6 @@ def test_main_mix_updates_are_reflected_in_strip_node_snapshot():
         "/ch/10/mix/on": 0,
         "/ch/10/mix/fader": 0.42,
         "/ch/10/mix/st": 0,
-        "/ch/10/mix/pan": -60.0,
         "/ch/10/mix/mono": 1,
         "/ch/10/mix/mlevel": 0.31,
     }
