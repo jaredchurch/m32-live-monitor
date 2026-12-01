@@ -908,7 +908,7 @@ async function loadStripDetail(family,number,linkedNumber,quiet=false){
      }).join('');
      const heading=group.name==='dyn'?'Dynamics':group.name==='gate'?'Gate':group.name==='insert'?'FX Insert':group.name==='mix'?'Main Mix':group.name.replaceAll('/',' · ');
      if(processing){
-      const transferNames=['thr','ratio','knee','mode','det','auto','env','range'];
+      const transferNames=['thr','ratio','knee','mode','det','auto','env','range','mgain','mix'];
       const envelopeNames=['attack','hold','release'];
       const assigned=new Set([...transferNames,...envelopeNames,'mgain','mix','keysrc','on']);
       const extraNames=group.values.map(v=>v.name).filter(name=>!assigned.has(name));
