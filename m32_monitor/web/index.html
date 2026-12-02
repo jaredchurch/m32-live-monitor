@@ -1181,7 +1181,7 @@ function updateStripNavigation(channels){
  updateStripNavigationState();
 }
 function updateStripNavigationState(){
- const match=location.hash.slice(1).match(/^strip\/(ch|auxin|fxrtn|bus)\/(\\d{1,2})/);
+ const match=location.hash.slice(1).match(/^strip\/(ch|auxin|fxrtn|bus)\/(\d{1,2})/);
  const current=match?match[1]+'/'+String(Number(match[2])).padStart(2,'0'):'';
  const index=activeStripNavigation.findIndex(item=>item.value===current);
  const select=document.querySelector('#strip-select'),previous=document.querySelector('#strip-previous'),next=document.querySelector('#strip-next');
@@ -1192,7 +1192,7 @@ function updateStripNavigationState(){
  next.disabled=index<0||index>=activeStripNavigation.length-1;
 }
 function navigateStrip(offset){
- const match=location.hash.slice(1).match(/^strip\/(ch|auxin|fxrtn|bus)\/(\\d{1,2})/);
+ const match=location.hash.slice(1).match(/^strip\/(ch|auxin|fxrtn|bus)\/(\d{1,2})/);
  const current=match?match[1]+'/'+String(Number(match[2])).padStart(2,'0'):'';
  const index=activeStripNavigation.findIndex(item=>item.value===current),target=activeStripNavigation[index+offset];
  if(target)location.hash='strip/'+target.family+'/'+String(target.number).padStart(2,'0');
