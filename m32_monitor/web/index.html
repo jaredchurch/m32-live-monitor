@@ -132,8 +132,8 @@ td.osc-unhandled{color:#ffb2b2;background:#48282c}td.osc-system{color:#f4d28b;ba
 .bus-pairs-grid .send-level-track::before{display:none}
 .bus-pairs-grid .send-level-track .bus-unity-marker{position:absolute;z-index:10;left:-3px;right:-3px;top:34%;height:5px;display:block;background:#f4d28b;border:1px solid #111;border-radius:2px;box-shadow:0 0 4px #f4d28b;pointer-events:none}
 .bus-pairs-grid .send-level-track::after,.bus-vertical-track::after{content:"0";display:block;position:absolute;z-index:11;left:calc(100% + 4px);right:auto;top:34%;bottom:auto;transform:translateY(-50%);width:10px;padding:0;background:#f4d28b;color:#111;border:1px solid #111;border-radius:2px;text-align:center;font-size:9px;font-weight:900;line-height:11px;box-shadow:0 0 3px #111;pointer-events:none}
-</style></head><body>
-<header><div class="header-main"><h1>M32 Simulation</h1><nav class="tabs"><a class="tab" href="#matrix" data-panel="matrix">Output mute matrix</a><a class="tab" href="#channels-panel" data-panel="channels-panel">Channel strips</a><a class="tab" href="#routing-panel" data-panel="routing-panel">Routing map</a><a class="tab" href="#diagnostics-panel" data-panel="diagnostics-panel">Diagnostics</a><a class="tab" href="#simulator-panel" data-panel="simulator-panel">Simulator / OSC log</a><a class="tab" href="#catalogue-panel" data-panel="catalogue-panel">OSC catalogue</a></nav></div><div class="header-actions"><button id="connection" type="button" aria-haspopup="dialog" aria-controls="connection-overlay">Connecting…</button><div class="strip-navigation" aria-label="Channel navigation"><button id="strip-previous" type="button" aria-label="Previous active channel" title="Previous active channel" disabled>‹</button><select id="strip-select" aria-label="Select active channel" disabled><option value="">Select channel…</option></select><button id="strip-next" type="button" aria-label="Next active channel" title="Next active channel" disabled>›</button></div></div></header>
+.aes50-port-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.aes50-port-grid>.detail-section{min-width:0}@media(max-width:900px){.aes50-port-grid{grid-template-columns:1fr}}\n</style></head><body>
+<header><div class="header-main"><h1>M32 Simulation</h1><nav class="tabs"><a class="tab" href="#matrix" data-panel="matrix">Output mute matrix</a><a class="tab" href="#channels-panel" data-panel="channels-panel">Channel strips</a><a class="tab" href="#routing-panel" data-panel="routing-panel">Routing map</a><a class="tab" href="#aes50-panel" data-panel="aes50-panel">AES50</a><a class="tab" href="#diagnostics-panel" data-panel="diagnostics-panel">Diagnostics</a><a class="tab" href="#simulator-panel" data-panel="simulator-panel">Simulator / OSC log</a><a class="tab" href="#catalogue-panel" data-panel="catalogue-panel">OSC catalogue</a></nav></div><div class="header-actions"><button id="connection" type="button" aria-haspopup="dialog" aria-controls="connection-overlay">Connecting…</button><div class="strip-navigation" aria-label="Channel navigation"><button id="strip-previous" type="button" aria-label="Previous active channel" title="Previous active channel" disabled>‹</button><select id="strip-select" aria-label="Select active channel" disabled><option value="">Select channel…</option></select><button id="strip-next" type="button" aria-label="Next active channel" title="Next active channel" disabled>›</button></div></div></header>
 <div id="connection-overlay" class="connection-overlay" hidden>
  <section class="connection-dialog" role="dialog" aria-modal="true" aria-labelledby="connection-dialog-title">
   <div class="connection-dialog-head"><h2 id="connection-dialog-title">Console connection</h2><button id="connection-close" class="connection-close" type="button" aria-label="Close">×</button></div>
@@ -170,6 +170,20 @@ td.osc-unhandled{color:#ffb2b2;background:#48282c}td.osc-system{color:#f4d28b;ba
 <div id="routing-effects" class="matrix-wrap"></div>
 <h2 style="margin-top:24px">Direct routing, inserts, solo and talkback</h2>
 <div id="routing-special" class="matrix-wrap"></div>
+</section>
+
+<section id="aes50-panel" class="panel">
+<h2>AES50 configuration</h2>
+<div class="muted">Read-only view of the console's AES50-A and AES50-B patch assignments. Output banks show what the desk sends to each port; input banks show which source banks feed the 32 input channels and Aux inputs. CHECK means the corresponding OSC parameter has not been received.</div>
+<div id="aes50-summary" class="summary"></div>
+<div class="aes50-port-grid">
+ <section class="detail-section"><h3>AES50-A · output banks</h3><div id="aes50-a-output" class="matrix-wrap"></div></section>
+ <section class="detail-section"><h3>AES50-B · output banks</h3><div id="aes50-b-output" class="matrix-wrap"></div></section>
+</div>
+<h3 style="margin-top:24px">Console input source selection</h3>
+<div class="muted">These assignments determine which physical/local, AES50, Card or USB source banks feed the M32 input channels and Aux inputs. They are not a report of which stageboxes are physically connected.</div>
+<div id="aes50-inputs" class="matrix-wrap"></div>
+<div class="muted" style="margin-top:12px">Stagebox-chain discovery and AES50 link/clock health will be added after we validate the console's status replies against the physical desk. This first view deliberately uses the routing parameters already supported by the monitor.</div>
 </section>
 
 <section id="diagnostics-panel" class="panel">
@@ -543,6 +557,21 @@ document.querySelector('#sim-capture-exceptions-only').addEventListener('change'
  await renderSimulatorLogs();
 });
 loadSimulatorControls();
+
+function renderAes50(data){
+ const sections=data.sections||[];
+ const find=(name)=>sections.find(section=>section.name===name)?.items||[];
+ const table=items=>'<table><thead><tr><th>Bank</th><th>Console value</th><th>Assignment</th></tr></thead><tbody>'+items.map(item=>'<tr><td>'+esc(item.label||item.address)+'</td><td>'+esc(item.known?item.value:'—')+'</td><td class="'+(item.known?'':'unknown-cell')+'">'+esc(item.known?(item.display||String(item.value)):'CHECK · not received')+'</td></tr>').join('')+'</tbody></table>';
+ const a=find('AES50A output patch'),b=find('AES50B output patch');
+ const inputs=find('Input patch'),aux=find('Aux input patch');
+ const received=[...a,...b,...inputs,...aux].filter(item=>item.known).length;
+ const total=a.length+b.length+inputs.length+aux.length;
+ document.querySelector('#aes50-summary').innerHTML='<span class="pill">'+received+' of '+total+' AES50-related routing parameters received</span><span class="pill">'+(received===total?'Assignments complete':'CHECK · some assignments not received')+'</span>';
+ document.querySelector('#aes50-a-output').innerHTML=a.length?table(a):'<div class="empty">No AES50-A output bank data.</div>';
+ document.querySelector('#aes50-b-output').innerHTML=b.length?table(b):'<div class="empty">No AES50-B output bank data.</div>';
+ const inputRows=[...inputs,...aux];
+ document.querySelector('#aes50-inputs').innerHTML=inputRows.length?table(inputRows):'<div class="empty">No input source assignments received.</div>';
+}
 
 function renderRouting(data){
  const itemTable=items=>'<div class="matrix-wrap"><table><thead><tr><th>Assignment</th><th>Console value</th><th>Decoded / status</th></tr></thead><tbody>'+items.map(x=>'<tr><td>'+esc(x.label||x.address)+'</td><td>'+esc(x.known?x.value:'—')+'</td><td class="'+(x.known?'':'unknown-cell')+'">'+esc(x.display|| (x.known?String(x.value):'CHECK · not received'))+'</td></tr>').join('')+'</tbody></table></div>';
@@ -1286,7 +1315,7 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!document.q
 async function refresh(){try{
  const pair=await Promise.all([fetch('/api/status').then(r=>r.json()),fetch('/api/channels').then(r=>r.json()),fetch('/api/output-matrix').then(r=>r.json()),fetch('/api/matrix-inputs').then(r=>r.json()),fetch('/api/routing-map').then(r=>r.json()),fetch('/api/meters').then(r=>r.json()),fetch('/api/diagnostics').then(r=>r.json()),fetch('/api/dcas').then(r=>r.json())]);
  const status=pair[0],badge=document.querySelector('#connection');badge.textContent=status.mode.toUpperCase()+' · '+status.connection;badge.style.borderColor=status.online?'#4b9b70':'#a66b55';
- renderChannels(pair[1],pair[7]);renderDcas(pair[7]);renderMatrix(pair[2]);renderMatrixInputs(pair[3]);renderRouting(pair[4]);renderMeters(pair[5]);renderDiagnostics(pair[6]);if(status.mode==="simulator")renderSimulatorLogs();
+ renderChannels(pair[1],pair[7]);renderDcas(pair[7]);renderMatrix(pair[2]);renderMatrixInputs(pair[3]);renderRouting(pair[4]);renderAes50(pair[4]);renderMeters(pair[5]);renderDiagnostics(pair[6]);if(status.mode==="simulator")renderSimulatorLogs();
  const stripMatch=location.hash.slice(1).match(/^strip\/(ch|auxin|fxrtn|bus)\/(\d{1,2})(?:\/(\d{1,2}))?$/);
  if(stripMatch)loadStripDetail(stripMatch[1],Number(stripMatch[2]),stripMatch[3]?Number(stripMatch[3]):null,true);
  }catch(e){document.querySelector('#connection').textContent='API unavailable';}}
