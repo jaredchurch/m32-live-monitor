@@ -1390,7 +1390,7 @@ async function refresh(){try{
  }catch(e){document.querySelector('#connection').textContent='API unavailable';}}
 refresh();setInterval(refresh,1500);
 </script></body></html>));
-   if(!consoleRange||!sourceRange)continue;
+   if(!consoleRange||!sourceRange||sourceRange[1]!==port.slice(-1))continue;
    const consoleStart=Number(consoleRange[1]),sourceStart=Number(sourceRange[1]),sourceEnd=Number(sourceRange[2]);
    if(number<sourceStart||number>sourceEnd)continue;
    const inputNumber=consoleStart+(number-sourceStart);
