@@ -11,7 +11,7 @@ import time
 from fastapi.responses import FileResponse
 from m32_monitor.config import get_settings, read_ui_config, save_ui_config
 from m32_monitor.hardware import HardwareMonitor
-from m32_monitor.simulator import Simulator
+from m32_monitor.simulator import Simulator, TYPE_NAMES_FX_1_4, TYPE_NAMES_FX_5_8
 from m32_monitor.state import ConsoleState
 from m32_monitor.scenarios import apply_scenario, list_scenarios
 from m32_monitor.osc_catalogue import catalogue_snapshot
@@ -224,6 +224,20 @@ def status():
             "osc_listen_port":settings.osc_listen_port,
             "connection":"connected" if online else "waiting for console",
             "online":online,"read_only":settings.mode=="hardware"}
+
+@app.get("/api/fx-rack")
+def fx_rack():
+    """Return the current effect type assigned to each FX rack slot."""
+    result = []
+    for number, fx in state.fx.items():
+        names = TYPE_NAMES_FX_1_4 if number <= 4 else TYPE_NAMES_FX_5_8
+        effect_type = int(fx.get("type", 0))
+        result.append({
+            "number": number,
+            "name": names[effect_type] if 0 <= effect_type < len(names) else None,
+            "known": settings.mode == "simulator" or "/fx/%d/type" % number in state.received,
+        })
+    return {"effects": result}
 
 @app.get("/api/channels")
 def channels():
