@@ -471,6 +471,12 @@ def matrix_inputs():
     return state.matrix_input_matrix()
 
 
+@app.get("/api/dp48")
+def dp48_configuration():
+    """Return read-only DP48 group and broadcast configuration."""
+    return state.dp48_snapshot()
+
+
 @app.get("/api/routing-map")
 def routing_map():
     """Return patchbay, FX and monitor routing assignments with freshness markers."""
