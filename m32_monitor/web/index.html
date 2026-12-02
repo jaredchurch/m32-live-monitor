@@ -915,6 +915,12 @@ function groupVisual(group,allGroups=[],headamp=null,fxRack=[]){
  if(group.name==='insert')return insertVisual(group,allGroups,headamp,fxRack);
  return '';
 }
+function stripIconColour(value){
+ const code=Number(value);
+ const foreground={1:'#ff8585',2:'#8bea9f',3:'#ffe47a',4:'#82caff',5:'#e9a0e4',6:'#75e4d8',7:'#f2f4f7'};
+ const backgrounds={9:'#d66b6b',10:'#64b77b',11:'#d9bd5a',12:'#5b9fd0',13:'#bb78b5',14:'#55b9b0',15:'#e2e8f0'};
+ return foreground[code]||backgrounds[code]||(code===8?'#9ca3af':'#b8c0ca');
+}
 function stripTitleColourStyle(value){
  const code=Number(value);
  const foreground={1:'#ff8585',2:'#8bea9f',3:'#ffe47a',4:'#82caff',5:'#e9a0e4',6:'#75e4d8',7:'#f2f4f7'};
@@ -977,7 +983,8 @@ async function loadStripDetail(family,number,linkedNumber,quiet=false){
    const iconValue=Number(configValues.icon?.value);
    if(configValues.icon?.known===false)addHeaderItem('ICON',configValues.icon?.display??configValues.icon?.value,false);
    const hasIcon=Number.isInteger(iconValue)&&iconValue>=1&&iconValue<=74;
-   const iconArtwork=hasIcon?'<svg class="strip-header-icon-art" viewBox="0 0 64 64" aria-hidden="true"><use href="/console-icons.svg#icon-'+iconValue+'"></use></svg>':'';
+   const iconColour=stripIconColour(configValues.color?.value);
+   const iconArtwork=hasIcon?'<svg class="strip-header-icon-art" style="color:'+iconColour+'" viewBox="0 0 64 64" aria-hidden="true"><use href="/console-icons.svg#icon-'+iconValue+'"></use></svg>':'';
    headerItems.push('<span class="strip-header-item strip-header-icon" role="img" aria-label="Channel icon '+(Number.isInteger(iconValue)?iconValue:'not set')+'" title="Channel icon '+(Number.isInteger(iconValue)?iconValue:'not set')+'">'+iconArtwork+'</span>');
    // Colour and Automix are shown in their dedicated visual locations below.
    const headerMeta=headerItems.length?'<div class="strip-header-meta">'+headerItems.join('')+'</div>':'';
