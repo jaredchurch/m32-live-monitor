@@ -8,7 +8,7 @@ INPUT_BANKS = ("AN 1-8", "AN 9-16", "AN 17-24", "AN 25-32",
                "AES50-A 33-40", "AES50-A 41-48", "AES50-B 1-8", "AES50-B 9-16",
                "AES50-B 17-24", "AES50-B 25-32", "AES50-B 33-40", "AES50-B 41-48",
                "Card 1-8", "Card 9-16", "Card 17-24", "Card 25-32",
-               "USB 1-8", "USB 9-16", "USB 17-24", "USB 25-32")
+               "User In 1-8", "User In 9-16", "User In 17-24", "User In 25-32")
 AUX_INPUT_BANKS = ("Aux 1-6", "Local 1-2", "Local 1-4", "Local 1-6",
                    "AES50-A 1-2", "AES50-A 1-4", "AES50-A 1-6",
                    "AES50-B 1-2", "AES50-B 1-4", "AES50-B 1-6",
