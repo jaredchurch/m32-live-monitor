@@ -583,7 +583,7 @@ function renderDp48(data,channelData,routingData){
  const inputPatchItems=(routingData?.sections||[]).find(section=>section.name==='Input patch')?.items||[];
  const inputPatchByAddress=new Map(inputPatchItems.map(item=>[item.address,item]));
  const userInputSources=new Map((routingData?.special||[])
-  .filter(item=>/^\\/config\\/userrout\\/in\\/\\d{2}$/.test(item.address||''))
+  .filter(item=>{const address=String(item.address||''),slot=address.slice(-2);return address.startsWith('/config/userrout/in/')&&slot.length===2&&Number(slot)>=1&&Number(slot)<=32&&String(Number(slot)).padStart(2,'0')===slot;})
   .map(item=>[item.address,Number(item.value)]));
  const aes50SourceForConsoleInput=inputNumber=>{
   const bankStart=Math.floor((inputNumber-1)/8)*8+1;
