@@ -864,9 +864,15 @@ function filterVisual(group,keySource){
  const marker='<path d="M'+x.toFixed(1)+' 10V82" stroke="#8997a6" stroke-dasharray="2 3"/>';
  return '<div class="strip-visual"><div class="strip-gauge-label"><span>Sidechain filter</span><strong>'+esc(String(keySourceLabel))+' · '+esc(type)+' · '+freq.toFixed(0)+' Hz</strong></div><svg viewBox="0 0 300 100" role="img" aria-label="'+kind+' sidechain filter response at '+freq.toFixed(0)+' hertz; key source '+esc(String(keySourceLabel))+'; passband 0 decibels and dotted minus 3 decibel reference, '+(enabled?'enabled':'disabled')+'"><path d="M28 10V82H272" fill="none" stroke="#667587"/>'+grid+cutLine+marker+'<path d="'+curve+'" fill="none" stroke="#78b7e0" stroke-width="2.5" stroke-linecap="round"/>'+axisLabels+'</svg><div class="strip-visual-foot"><strong class="strip-visual-status '+(enabled?'on':'off')+'">'+(enabled?'FILTER ON':'FILTER OFF')+'</strong><span class="'+(keySourceKnown?'':'state-warn')+'">'+(keySourceKnown?'':'KEY SOURCE CHECK')+'</span></div></div>';
 }
-function insertVisual(group,allGroups=[],headamp=null){
+function insertVisual(group,allGroups=[],headamp=null,fxRack=[]){
  const v=stripGroupValues(group),enabled=Boolean(v.on?.value),position=String(v.pos?.display??v.pos?.value??'PRE').toUpperCase(),source=v.sel?.display??v.sel?.value??'OFF',pre=position==='PRE';
  const byName=Object.fromEntries(allGroups.map(item=>[item.name,stripGroupValues(item)]));
+ const fxSource=String(source).toUpperCase().replace(/\s+/g,'');
+ const fxReturnMatch=fxSource.match(/^FXR(\d+)$/);
+ const fxSlotMatch=fxSource.match(/^FX(\d+)[LR]$/);
+ const fxSlot=fxReturnMatch?Math.ceil(Number(fxReturnMatch[1])/2):fxSlotMatch?Number(fxSlotMatch[1]):null;
+ const fxEffect=fxSlot?fxRack.find(effect=>Number(effect.number)===fxSlot):null;
+ const sourceLabel=fxSlot?(String(source)+' · FX'+fxSlot+' '+(fxEffect?.name||'EFFECT')+(fxEffect?.known===false?' · CHECK':'')):source;
  const state=(value,known=true)=>known===false||value===undefined||value===null?'unknown':Boolean(value)?'enabled':'disabled';
  const stages=[
   {name:'Phantom Power',label:'48V',state:state(headamp?.phantom,headamp?.phantomKnown),detail:headamp?.phantomKnown===false?'State not received':headamp?.phantom?'48V enabled':'48V disabled'},
@@ -878,7 +884,7 @@ function insertVisual(group,allGroups=[],headamp=null){
  ];
  const icons=stages.map(stage=>'<div class="insert-stage '+stage.state+'" role="img" aria-label="'+stage.name+' · '+stage.detail+'" title="'+stage.name+' · '+stage.detail+'">'+(stage.label?'<strong style="font-size:10px;font-weight:800;line-height:1;letter-spacing:-.5px">'+stage.label+'</strong>':'<svg viewBox="0 0 44 38" aria-hidden="true">'+stage.svg+'</svg>')+'</div>').join('');
  const marker=(label,active,cls)=>'<div class="insert-marker '+cls+(active?' active':'')+'" title="'+label+': insert '+(active?'selected':'alternative')+'" aria-label="'+label+(active?' selected':' alternative')+'"><svg viewBox="0 0 20 24" aria-hidden="true"><path d="M10 23V6M4 12L10 5L16 12"/></svg><span>'+label+'</span></div>';
- return '<div class="strip-visual insert-visual"><div class="insert-visual-meta"><span class="strip-visual-status '+(enabled?'on':'off')+'">'+(enabled?'INSERT ON':'INSERT OFF')+'</span><strong>'+esc(String(source))+'</strong></div><div class="insert-position-visual"><div class="insert-chain">'+icons+'</div><div class="insert-markers">'+marker('PRE',pre,'pre')+marker('POST',!pre,'post')+'</div></div></div>';
+ return '<div class="strip-visual insert-visual"><div class="insert-visual-meta"><span class="strip-visual-status '+(enabled?'on':'off')+'">'+(enabled?'INSERT ON':'INSERT OFF')+'</span><strong>'+esc(String(sourceLabel))+'</strong></div><div class="insert-position-visual"><div class="insert-chain">'+icons+'</div><div class="insert-markers">'+marker('PRE',pre,'pre')+marker('POST',!pre,'post')+'</div></div></div>';
 }
 function sendPairVisual(groupA,groupB,pair,pairLabel,busNames={}){
  const number=Number(groupA.name.split('/')[1]),partnerNumber=number+1;
@@ -898,7 +904,7 @@ function sendPairVisual(groupA,groupB,pair,pairLabel,busNames={}){
  }).join('');
  return '<div class="strip-visual send-pair-visual">'+shared+'<div class="send-pair-columns">'+columns+'</div></div>';
 }
-function groupVisual(group,allGroups=[],headamp=null){
+function groupVisual(group,allGroups=[],headamp=null,fxRack=[]){
  if(group.name==='gate')return gateVisual(group);
  if(group.name==='dyn')return dynamicsVisual(group);
  if(group.name==='preamp')return preampVisual(group);
@@ -906,7 +912,7 @@ function groupVisual(group,allGroups=[],headamp=null){
  if(group.name==='mix')return mixVisual(group);
  if(/^mix\/\d{2}$/.test(group.name))return sendVisual(group);
  if(group.name==='gate/filter'||group.name==='dyn/filter')return filterVisual(group);
- if(group.name==='insert')return insertVisual(group,allGroups,headamp);
+ if(group.name==='insert')return insertVisual(group,allGroups,headamp,fxRack);
  return '';
 }
 function stripTitleColourStyle(value){
@@ -930,10 +936,12 @@ async function loadStripDetail(family,number,linkedNumber,quiet=false){
  if(!quiet)root.innerHTML='<div class="empty">Loading strip settings…</div>';
  const requests=[number,...(linkedNumber?[linkedNumber]:[])].map(n=>fetch('/api/strip/'+family+'/'+n).then(r=>{if(!r.ok)throw new Error('Strip settings unavailable');return r.json();}));
  try{
-  const [data,dcaResponse,channelsResponse]=await Promise.all([Promise.all(requests),fetch('/api/dcas'),fetch('/api/channels')]);
+  const [data,dcaResponse,channelsResponse,fxRackResponse]=await Promise.all([Promise.all(requests),fetch('/api/dcas'),fetch('/api/channels'),fetch('/api/fx-rack')]);
   if(!dcaResponse.ok)throw new Error('DCA names unavailable');
   if(!channelsResponse.ok)throw new Error('Bus names unavailable');
-  const [dcaData,channelData]=await Promise.all([dcaResponse.json(),channelsResponse.json()]);
+  if(!fxRackResponse.ok)throw new Error('FX rack names unavailable');
+  const [dcaData,channelData,fxRackData]=await Promise.all([dcaResponse.json(),channelsResponse.json(),fxRackResponse.json()]);
+  const fxRack=fxRackData.effects||[];
   const busNames=Object.fromEntries(channelData.filter(item=>item.stripType==='bus').map(item=>[Number(item.number),item.name||('Bus '+String(item.number).padStart(2,'0'))]));
   if(requestId!==stripDetailRequestId)return;
   dcaNames=Object.fromEntries((dcaData.dcas||[]).map(d=>[Number(d.number),d.name||('DCA '+d.number)]));
@@ -1004,7 +1012,7 @@ async function loadStripDetail(family,number,linkedNumber,quiet=false){
    const delayGroup=item.groups.find(g=>g.name==='delay');
    const delayPreview=delayGroup?'<div class="detail-delay-preview">'+delayVisual(delayGroup)+'</div>':'';
    const insertGroup=item.groups.find(g=>g.name==='insert');
-   const insertPreview=insertGroup?'<div class="detail-insert-preview">'+insertVisual(insertGroup,item.groups,item.headamp)+'</div>':'';
+   const insertPreview=insertGroup?'<div class="detail-insert-preview">'+insertVisual(insertGroup,item.groups,item.headamp,fxRack)+'</div>':'';
    const titleStyle=stripTitleColourStyle(configValues.color?.value);
    const summary='<div class="detail-header-block"><div class="detail-header-content"><div class="detail-hero"><div class="detail-left-stack"><div class="detail-title-row"><h2 style="'+titleStyle+'">'+esc(heading)+'</h2>'+headerMeta+'</div>'+inputCard+delayPreview+insertPreview+'<div class="detail-mute-group-bottom">'+muteGroupAssignmentVisual+'</div></div><div class="detail-header-visuals '+(matrixPreview?'has-matrix':'no-matrix')+'"><div class="detail-eq-stack">'+gatePreview+'<div class="detail-eq-preview">'+eqSvg({eqBands:curveBands,eqOn:eqOn||lowCutOn})+'</div>'+dynPreview+dcaAssignmentVisual+'</div>'+mixStack+matrixPreview+'</div></div></div></div>';
    const sendPairs={};
@@ -1040,7 +1048,7 @@ async function loadStripDetail(family,number,linkedNumber,quiet=false){
       const value=v.display===null||v.display===undefined?formatStripValue(v.value):formatStripValue(v.display);
       return '<div class="key">'+esc(label)+'</div><div class="value '+(!v.known?'unknown':'')+'">'+esc(value)+(v.known?'':' · CHECK')+'</div>';
      }).join('');
-     const visual=groupVisual(group,item.groups,item.headamp);
+     const visual=groupVisual(group,item.groups,item.headamp,fxRack);
      return '<section class="detail-section"><h3>'+esc(heading)+'</h3>'+visual+'<div class="detail-values">'+rows+'</div></section>';
     };
    const regularSections=detailGroups.map(renderDetailGroup).join('');
