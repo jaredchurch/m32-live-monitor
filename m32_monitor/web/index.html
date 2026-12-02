@@ -579,9 +579,15 @@ document.querySelector('#sim-capture-exceptions-only').addEventListener('change'
 loadSimulatorControls();
 
 const dp48PortSnapshots={ "AES50-A":null, "AES50-B":null };
-function renderDp48(data,channelData){
- const mixerChannelsByInput=new Map((channelData||[]).filter(channel=>channel.stripType==='channel'&&channel.sourceLabel&&channel.sourceLabel!=='OFF').map(channel=>[channel.sourceLabel,channel.name||'Name not received']));
- const mixerNameForDp48Channel=number=>mixerChannelsByInput.get('IN'+String(number).padStart(2,'0'))||'No desk channel assigned';
+function renderDp48(data,channelData,routingData){
+ const inputPatchItems=(routingData?.sections||[]).find(section=>section.name==='Input patch')?.items||[];
+ const mixerNameForDp48Channel=(number,port)=>{
+  const matches=[];
+  for(const item of inputPatchItems){
+   if(!item.known)continue;
+   const bank=String(item.address||'').split('/').pop();
+   const consoleRange=bank.match(/^(\\d+)-(\\d+)$/);
+   const sourceRange=String(item.display||'').match(new RegExp('^AES50-'+port.slice(-1)+'\\\\s+(\\\\d+)-(\\\\d+)
  const port=data.broadcast_port_known?data.broadcast_port:null;
  document.querySelector('#dp48-summary').innerHTML='<span class="pill">'+(Number(data.known_group_names)||0)+'/12 group names received for selected port</span><span class="pill">'+(Number(data.known_channel_assignments)||0)+'/48 channel assignments received</span><span class="pill">'+(Number(data.known_link_pairs)||0)+'/24 stereo-link pairs received</span>';
  const destinations=[['AES50-A',port==='AES50-A'],['AES50-B',port==='AES50-B']];
@@ -606,11 +612,824 @@ function renderDp48(data,channelData){
     if(pair){
      const first=Number(pair.first_channel),second=Number(pair.second_channel);
      rendered.add(first);rendered.add(second);
-     const mixerName=mixerNameForDp48Channel(first);
+     const mixerName=mixerNameForDp48Channel(first,name);
      return '<div class="dp48-channel-chip linked" title="Stereo-linked mixer channels '+String(first).padStart(2,'0')+' and '+String(second).padStart(2,'0')+'"><strong>'+String(first).padStart(2,'0')+' / '+String(second).padStart(2,'0')+' · LINKED</strong><span>'+esc(mixerName)+'</span></div>';
     }
     rendered.add(number);
-    const mixerName=mixerNameForDp48Channel(number);
+    const mixerName=mixerNameForDp48Channel(number,name);
+    return '<div class="dp48-channel-chip"><strong>'+String(number).padStart(2,'0')+'</strong><span>'+esc(mixerName)+'</span></div>';
+   }).join('');
+   const assignmentText=group.assignments_known?(channelCards||'<div class="dp48-no-channels">No channels assigned</div>'):'<div class="dp48-no-channels unknown-cell">CHECK · assignments incomplete</div>';
+   return '<div class="dp48-group-row"><article class="detail-section dp48-group-card"><div class="dp48-group-heading"><strong>GROUP '+String(group.number).padStart(2,'0')+'</strong><span>'+esc(groupName)+'</span></div></article><div class="dp48-channel-list">'+assignmentText+'</div></div>';
+  }).join('');
+  document.querySelector('#'+targetId).innerHTML=html||'<div class="empty">No DP48 group data received.</div>';
+ };
+ renderPort('AES50-A','dp48-a-groups','dp48-a-cache-state');
+ renderPort('AES50-B','dp48-b-groups','dp48-b-cache-state');
+}
+function renderAes50(data){
+ const sections=data.sections||[];
+ const find=(name)=>sections.find(section=>section.name===name)?.items||[];
+ const table=items=>'<table><thead><tr><th>Bank</th><th>Console value</th><th>Assignment</th></tr></thead><tbody>'+items.map(item=>'<tr><td>'+esc(item.label||item.address)+'</td><td>'+esc(item.known?item.value:'—')+'</td><td class="'+(item.known?'':'unknown-cell')+'">'+esc(item.known?(item.display||String(item.value)):'CHECK · not received')+'</td></tr>').join('')+'</tbody></table>';
+ const a=find('AES50A output patch'),b=find('AES50B output patch');
+ const inputs=find('Input patch'),aux=find('Aux input patch');
+ const received=[...a,...b,...inputs,...aux].filter(item=>item.known).length;
+ const total=a.length+b.length+inputs.length+aux.length;
+ document.querySelector('#aes50-summary').innerHTML='<span class="pill">'+received+' of '+total+' AES50-related routing parameters received</span><span class="pill">'+(received===total?'Assignments complete':'CHECK · some assignments not received')+'</span>';
+ document.querySelector('#aes50-a-output').innerHTML=a.length?table(a):'<div class="empty">No AES50-A output bank data.</div>';
+ document.querySelector('#aes50-b-output').innerHTML=b.length?table(b):'<div class="empty">No AES50-B output bank data.</div>';
+ const inputRows=[...inputs,...aux];
+ document.querySelector('#aes50-inputs').innerHTML=inputRows.length?table(inputRows):'<div class="empty">No input source assignments received.</div>';
+}
+
+function renderRouting(data){
+ const itemTable=items=>'<div class="matrix-wrap"><table><thead><tr><th>Assignment</th><th>Console value</th><th>Decoded / status</th></tr></thead><tbody>'+items.map(x=>'<tr><td>'+esc(x.label||x.address)+'</td><td>'+esc(x.known?x.value:'—')+'</td><td class="'+(x.known?'':'unknown-cell')+'">'+esc(x.display|| (x.known?String(x.value):'CHECK · not received'))+'</td></tr>').join('')+'</tbody></table></div>';
+ document.querySelector('#routing-summary').innerHTML='<span class="pill">'+data.known+' of '+data.total+' core routing parameters received</span><span class="pill">'+(data.complete?'Core routing snapshot complete':'Snapshot incomplete · CHECK unknowns')+'</span><span class="pill">'+data.special.length+' additional routing parameters</span>';
+ document.querySelector('#routing-sections').innerHTML=(data.sections||[]).map(s=>'<h3>'+esc(s.name)+'</h3>'+itemTable(s.items)).join('');
+ document.querySelector('#routing-outputs').innerHTML=itemTable(data.outputs||[]);
+ document.querySelector('#routing-effects').innerHTML=itemTable(data.effects||[]);
+ const special=(data.special||[]).map(x=>({label:x.address,value:x.value,known:true,display:String(x.value)}));
+ document.querySelector('#routing-special').innerHTML=special.length?itemTable(special):'<div class="empty">No direct-route, insert, solo or talkback values received yet.</div>';
+}
+
+function eqSvg(c){
+ const bands=c.eqBands||[];
+ const response=f=>{
+  let db=0;
+  for(const b of bands){
+   if(b.isLowCut&&b.enabled===false)continue;
+   const fc=Math.max(20,Math.min(20000,Number(b.frequency)||1000));
+   const gain=Math.max(-15,Math.min(15,Number(b.gain)||0));
+   const q=Math.max(.3,Math.min(10,Number(b.q)||1));
+   const type=Number(b.type),oct=Math.log2(f/fc),width=Math.max(.12,1.15/q);
+   if(type===2||type===3)db+=gain*Math.exp(-.5*Math.pow(oct/width,2));
+   else if(type===1)db+=gain/(1+Math.exp(oct*5));
+   else if(type===4)db+=gain/(1+Math.exp(-oct*5));
+   else if(type===0){const steepness=5*(Math.max(12,Math.min(24,Number(b.slope)||12))/12);db-=15/(1+Math.exp(oct*steepness));}
+   else if(type===5)db-=15/(1+Math.exp(-oct*5));
+  }
+  return Math.max(-15,Math.min(15,db));
+ };
+ const pts=[];
+ for(let i=0;i<=70;i++){
+  const f=20*Math.pow(1000,i/70),db=response(f),x=2+i*1.94,y=26-db*1.35;
+  pts.push((i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1));
+ }
+ const colour=c.eqOn?'#78e0ad':'#e0b86b';
+ const dash=c.eqOn?'':' stroke-dasharray="4 2"';
+ const bandMarkers=bands.map((band,index)=>{
+  const frequency=Math.max(20,Math.min(20000,Number(band.frequency)||1000));
+  const x=2+(Math.log(frequency/20)/Math.log(1000))*136;
+  const y=26-response(frequency)*1.35;
+  return '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="3.2" fill="'+colour+'" stroke="#17212b" stroke-width="1.2"/>';
+ }).join('');
+ const tooltipRows=bands.map((band,index)=>{
+  const frequency=Number(band.frequency)||1000,gain=Number(band.gain)||0,q=Number(band.q)||1;
+  if(band.isLowCut)return {setting:'Low Cut',type:'Low Cut',frequency:band.enabled?frequency.toFixed(0)+' Hz':'OFF',gain:'—',q:band.enabled?(Number(band.slope)||12)+' dB/oct':'—'};
+  const eqIndex=bands.slice(0,index).filter(item=>!item.isLowCut).length+1;
+  const eqTypes={0:'Low Cut',1:'Low Shelf',2:'Peaking EQ',3:'Peaking EQ',4:'High Shelf',5:'High Cut'};
+  const type=eqTypes[Number(band.type)]||'Unknown ('+String(band.type)+')';
+  return {setting:'Band '+eqIndex,type,frequency:frequency.toFixed(0)+' Hz',gain:(gain>0?'+':'')+gain.toFixed(1)+' dB',q:q.toFixed(2)};
+ });
+ const tooltip=JSON.stringify(tooltipRows);
+ return '<div class="eq-display" data-tooltip="'+esc(tooltip)+'"><button class="eq-dialog-open" type="button" aria-label="Open full EQ details" title="View EQ details" onclick="event.stopPropagation();openEqDialog(this)">DETAILS ↗</button><svg class="eq-mini" viewBox="0 0 140 52" preserveAspectRatio="none" role="img" aria-label="Equaliser response curve"><title>Equaliser response curve</title><path d="M2 26H138" stroke="#667587" stroke-width="1" stroke-dasharray="2 2"/><path d="M2 6H138M2 46H138" stroke="#293440" stroke-width=".6"/><path d="M36 4V48M70 4V48M104 4V48" stroke="#293440" stroke-width=".6"/><path d="'+pts.join(' ')+'" fill="none" stroke="'+colour+'" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"'+dash+'/>'+bandMarkers+'</svg><div class="eq-caption"><span>20 Hz</span><span>'+(c.eqOn?'EQ ON':'EQ BYPASSED · SETTINGS')+'</span><span>20 kHz</span></div></div>';
+}
+let dcaNames={};
+function renderChannels(channels,dcaData={}){
+ updateStripNavigation(channels);
+ dcaNames=Object.fromEntries((dcaData.dcas||[]).map(d=>[Number(d.number),d.name||('DCA '+d.number)]));
+ const root=document.querySelector('#channels');
+ if(!channels.length){root.innerHTML='<div class="empty">No channel data received.</div>';return;}
+ const banks=[
+  {type:'channel',title:'Input channels',count:32,kind:'Channel'},
+  {type:'aux',title:'Aux inputs',count:8,kind:'Aux input'},
+  {type:'fx_return',title:'FX returns',count:8,kind:'FX return'},
+  {type:'bus',title:'Mix buses',count:16,kind:'Bus'}
+ ];
+ const card=c=>{
+  const stereo=Boolean(c.stereoLinked);
+  const typeLabel=c.stripType==='fx_return'?'FX RTN':c.stripType==='aux'?'AUX':c.stripType==='bus'?'BUS':'CH';
+  const label=stereo?'CH '+String(c.number).padStart(2,'0')+'–'+String(c.linkedNumber).padStart(2,'0'):typeLabel+' '+String(c.number).padStart(2,'0');
+  const names=stereo?[c.name,c.linkedName].filter(Boolean).join(' / '):c.name;
+  const source=stereo?c.sourceLabel+' + '+c.linkedSource:c.sourceLabel;
+  const muted=Boolean(c.muted||(stereo&&c.linkedMuted));
+  const mutedDcas=c.mutedDcas||[],unknownDcas=c.dcaMuteUnknown||[];
+  const channelMuteLabel=c.stripType==='bus'?'BUS':'CHANNEL';
+  const muteState=muted?(mutedDcas.length?'BOTH · CHANNEL + DCA':'CHANNEL MUTE'):mutedDcas.length?'DCA MUTE':'NO MUTE';
+  const muteClass=muted?(mutedDcas.length?'mute-both':'mute-channel'):mutedDcas.length?'mute-dca':'mute-none';
+  const badges=['<span class="mute-status '+muteClass+'">'+muteState+'</span>'];
+  if(unknownDcas.length)badges.push('<span class="dca-unknown">DCA MUTE CHECK · '+unknownDcas.map(n=>'DCA '+n).join(', ')+'</span>');
+  const dcaAssignments=(c.dcaLabels&&c.dcaLabels.length?c.dcaLabels:(c.dcaNumbers||[]).map(number=>({number,name:'DCA '+number})));
+  const dcaChips=dcaAssignments.map(d=>'<span class="dca-chip'+(d.muted?' dca-muted':'')+'" title="'+esc(d.muted?'Assigned · DCA muted':'Assigned to '+(d.name||('DCA '+d.number)))+'">'+esc(d.name||('DCA '+d.number))+'</span>').join('');
+  const dcaDisplay='<div class="dca-assignment"><span class="dca-assignment-label">DCA</span>'+(dcaChips|| (c.dcaAssignmentKnown===false?'<span class="dca-check">CHECK · not received</span>':'<span class="dca-none">NONE</span>'))+'</div>';
+  const fader=Math.round(Number(c.fader)*100);
+  const family=c.stripType==='channel'?'ch':c.stripType==='aux'?'auxin':c.stripType==='fx_return'?'fxrtn':'bus';
+  const busMix=c.busMix||{},busPair=c.busPair||{};
+  const busPan=Math.max(-100,Math.min(100,Number(busMix.pan)||0));
+  const busVisual=c.stripType==='bus'?(()=>{
+   const mainLevel=Math.max(0,Math.min(1,Number(c.fader)||0))*100;
+   const monoLevel=Math.max(0,Math.min(1,Number(busMix.monoLevel)||0))*100;
+   return '<div class="bus-visual">'+
+    '<div class="bus-visual-pan"><div class="bus-route-head"><strong>MAIN L/R</strong><span class="'+(busMix.stereo?'state-ok':'state-muted')+'">'+(busMix.stereo?'ON':'OFF')+'</span></div>'+
+    (busMix.stereo?'<div class="bus-route-head"><span>PAN</span><strong>'+(busPan===0?'C':busPan<0?'L '+Math.abs(busPan):'R '+busPan)+'</strong></div><div class="bus-pan-track" title="Main L/R pan '+busPan+'"><i style="left:'+((busPan+100)/2)+'%"></i></div>':'')+'</div>'+
+    '<div class="bus-vertical-meter" title="Main L/R level"><span>MAIN</span><div class="bus-vertical-track"><i style="height:'+mainLevel.toFixed(1)+'%"></i></div><strong>'+Math.round(mainLevel)+'%</strong></div>'+
+    '<div class="bus-vertical-meter" title="Mono / Centre send level"><span>M/C</span><div class="bus-vertical-track"><i style="height:'+(busMix.mono?monoLevel:0).toFixed(1)+'%"></i></div><strong class="'+(busMix.mono?'state-ok':'state-muted')+'">'+(busMix.mono?Math.round(monoLevel)+'%':'OFF')+'</strong></div>'+
+    '</div>'+
+    ''
+  })():'';
+  return '<article class="channel '+(stereo?'stereo':'')+'" role="button" tabindex="0" aria-label="Open settings for '+esc(label)+' '+esc(names)+'" title="Open full strip settings" data-strip-family="'+family+'" data-strip-number="'+c.number+'" data-strip-linked="'+(stereo?c.linkedNumber:'')+'" style="--strip:'+colours[(c.colour||0)%colours.length]+'"><div class="channel-head"><span class="swatch"></span><div style="min-width:0"><div class="name" title="'+esc(names)+'">'+esc(names)+'</div><div class="number">'+label+(stereo?' · STEREO':'')+'</div></div></div><div class="source">'+esc(source)+'</div>'+eqSvg(c)+'<div class="fader-track"><span style="--level:'+fader+'%"></span></div><div class="footer"><span>Fader '+fader+'%</span></div>'+busVisual+'<div class="mute-state">'+badges.join('')+'</div>'+dcaDisplay+'</article>';
+ };
+ const bankHtml=banks.map(bank=>{
+  const strips=channels.filter(c=>c.stripType===bank.type),byNumber=new Map(strips.map(c=>[Number(c.number),c])),rows=[];
+  for(let first=1;first<=bank.count;first+=8){
+   const cells=[];
+   for(let n=first;n<Math.min(first+8,bank.count+1);n++){
+    const c=byNumber.get(n);
+    if(!c){const covered=strips.some(x=>x.stereoLinked&&Number(x.number)+1===n);if(covered)continue;cells.push('<div class="channel off"><strong>'+bank.kind+' '+String(n).padStart(2,'0')+'</strong><span>NO DATA</span></div>');continue;}
+    if(!c.active){const span=c.stereoLinked?2:1;cells.push('<div class="channel off" style="grid-column:span '+span+'"><strong>'+bank.kind+' '+String(c.number).padStart(2,'0')+(c.stereoLinked?'–'+String(c.linkedNumber).padStart(2,'0'):'')+'</strong><span>'+esc(c.offReason||'OFF')+'</span></div>');if(c.stereoLinked)n++;continue;}
+    cells.push(card(c));if(c.stereoLinked)n++;
+   }
+   rows.push('<div class="channel-row">'+cells.join('')+'</div>');
+  }
+  return '<section class="channel-bank"><h3>'+bank.title+'</h3>'+rows.join('')+'</section>';
+ }).join('');
+ root.innerHTML=bankHtml;
+}
+function renderDcas(data){
+ const root=document.querySelector('#dca-cards'),dcas=data.dcas||[];
+ root.innerHTML=dcas.map(d=>{
+  const level=Math.round(Number(d.fader||0)*100),colour=colours[(d.colour||0)%colours.length];
+  const known=d.known||{},stateKnown=known.on!==false&&known.fader!==false;
+  return '<button class="dca-card" type="button" data-dca-number="'+d.number+'" aria-label="Open DCA '+d.number+' '+esc(d.name)+' details" style="border-top:4px solid '+colour+'"><div class="dca-title">'+esc(d.name||('DCA '+d.number))+'</div><div class="dca-number">DCA '+d.number+' · '+(d.memberCount||0)+' assigned</div><div class="fader-track"><span style="--level:'+level+'%"></span></div><div class="dca-level">Level '+level+'%</div><div class="dca-state '+(!d.on?'muted':'')+'">'+(stateKnown?(d.on?'ON':'MUTED'):'STATE CHECK')+'</div></button>';
+ }).join('');
+}
+async function loadDcaDetail(number){
+ const root=document.querySelector('#dca-detail');
+ root.innerHTML='<div class="empty">Loading DCA settings…</div>';
+ try{
+  const response=await fetch('/api/dcas');
+  if(!response.ok)throw new Error('DCA details unavailable');
+  const data=await response.json(),d=(data.dcas||[]).find(x=>Number(x.number)===number);
+  if(!d)throw new Error('Unknown DCA');
+  const level=Math.round(Number(d.fader||0)*100),known=d.known||{};
+  const settings=[['Name',d.name,known.name],['Fader level',level+'%',known.fader],['On / mute',d.on?'ON':'MUTED',known.on],['Icon',d.icon,known.icon],['Colour',d.colour,known.colour],['DCA Mutes preference',data.dcaMutesEnabled===null?'UNKNOWN':data.dcaMutesEnabled?'ENABLED':'DISABLED',data.dcaMutesEnabled!==null],['Assignment coverage',d.assignmentKnown?'RECEIVED':'CHECK · some strip assignments not received',d.assignmentKnown]];
+  const settingsHtml=settings.map(x=>'<div class="key">'+esc(x[0])+'</div><div class="value '+(x[2]?'':'unknown')+'">'+esc(x[1])+(x[2]?'':' · CHECK')+'</div>').join('');
+  const members=d.members||[];
+  const groups=['CH','AUX','FX RTN','BUS','MATRIX','MAIN'];
+  const memberHtml=groups.map(group=>{
+   const selected=members.filter(m=>m.family===group);
+   return '<section class="detail-section"><h3>'+group+' · '+selected.length+'</h3>'+(selected.length?'<div class="dca-member-list">'+selected.map(m=>'<div class="dca-member"><span><strong>'+esc(m.name)+'</strong><br><small>'+group+' '+esc(m.number)+'</small></span><span class="'+(m.assignmentKnown?'':'unknown')+'">'+(m.assignmentKnown?'ASSIGNED':'CHECK')+'</span></div>').join('')+'</div>':'<div class="muted">No assignments</div>')+'</section>';
+  }).join('');
+  root.innerHTML='<section class="detail-section"><h2>'+esc(d.name)+' · DCA '+d.number+'</h2><div class="detail-values">'+settingsHtml+'</div><div class="fader-track" style="margin-top:12px"><span style="--level:'+level+'%"></span></div></section>'+memberHtml;
+ }catch(error){root.innerHTML='<div class="empty">'+esc(error.message)+'</div>';}
+}
+function openDcaCard(card){
+ const number=Number(card?.dataset.dcaNumber);
+ if(!Number.isInteger(number)||number<1||number>8)return;
+ location.hash='dca/'+number;
+}
+function activatePanel(panelId){
+ const target=document.getElementById(panelId);
+ if(!target||!target.classList.contains('panel'))return;
+ document.querySelectorAll('.tab').forEach(link=>link.classList.toggle('active',link.dataset.panel===panelId));
+ document.querySelectorAll('.panel').forEach(panel=>panel.classList.toggle('active',panel.id===panelId));
+ // Navigation always starts at the top of the page, not merely at the
+ // top of the selected panel (which can sit below the header and tabs).
+ window.scrollTo(0,0);
+}
+
+const stripFamilyNames={ch:'Input channel',auxin:'Aux input',fxrtn:'FX return',bus:'Mix bus'};
+const stripFieldNames={on:'Enabled',fader:'Fader',st:'Stereo main bus',pan:'Pan',mono:'Mono/C send',mlevel:'Mono/C level',trim:'Preamp trim',invert:'Polarity invert',hpon:'High-pass filter',hpslope:'HPF slope',hpf:'HPF frequency',thr:'Threshold',ratio:'Ratio',attack:'Attack',hold:'Hold',release:'Release',range:'Range',mgain:'Make-up gain',mix:'Wet/dry mix',pos:'Position',keysrc:'Key source',auto:'Auto',det:'Detector',env:'Envelope',knee:'Knee',mode:'Mode',type:'Type',f:'Frequency',g:'Gain',q:'Q',sel:'Effect / insert source',dca:'DCA assignment mask',mute:'Mute-group assignment mask',source:'Input source',color:'Strip colour',icon:'Icon',group:'Automix group',weight:'Automix weight',level:'Send level',panFollow:'Pan follows'};
+function formatStripValue(v){
+ if(v===null||v===undefined)return '—';
+ if(typeof v==='number')return Number.isInteger(v)?String(v):v.toFixed(2);
+ return String(v);
+}
+function stripGroupValues(group){
+ return Object.fromEntries((group?.values||[]).map(v=>[v.name,v]));
+}
+function transferGraph(kind,values){
+ const get=(name,fallback)=>{const n=Number(values[name]?.value);return Number.isFinite(n)?n:fallback;};
+ const threshold=get('thr',kind==='gate'?-40:-24);
+ const ratioValue=values.ratio?.display??values.ratio?.value??'4';
+ const ratio=Math.max(1.1,Number.parseFloat(ratioValue)||4);
+ const range=Math.max(3,Math.min(60,get('range',60)));
+ const rawMode=values.mode?.display??values.mode?.value;
+ const gateModes=['EXP2','EXP3','EXP4','GATE','DUCK'];
+ const mode=kind==='gate'?(typeof rawMode==='number'||(rawMode!==undefined&&rawMode!==null&&String(rawMode).trim()!==''&&Number.isFinite(Number(rawMode)))?gateModes[Number(rawMode)]||'GATE':String(rawMode||'GATE').toUpperCase()):String(rawMode||'COMP').toUpperCase();
+ const enabled=Boolean(get('on',0));
+ const xMap=db=>28+(Math.max(-60,Math.min(0,db))+60)*4.3;
+ const outputMin=kind==='gate'?-120:-60;
+ const yMap=db=>10+(0-Math.max(outputMin,Math.min(0,db)))*84/(0-outputMin);
+ const grid=kind==='gate'?'<path d="M28 52H286M114 10V94M200 10V94" stroke="#293440" stroke-width=".7"/>':'<path d="M28 24H286M28 52H286M28 80H286M114 10V94M200 10V94" stroke="#293440" stroke-width=".7"/>';
+ const outputTicks='';
+ const smooth=t=>{const v=Math.max(0,Math.min(1,t));return v*v*(3-2*v);};
+ const knee=1.2;
+ const expansionRatio=mode==='EXP2'?2:mode==='EXP3'?3:4;
+ const rangeInput=mode==='EXP2'||mode==='EXP3'||mode==='EXP4'
+  ?threshold-knee/2-range/(expansionRatio-1)
+  :mode==='DUCK'?threshold+knee/2:threshold-knee/2;
+ const rangeOutput=rangeInput-range;
+ const gateOutputAt=input=>{
+  if(mode==='EXP2'||mode==='EXP3'||mode==='EXP4'){
+   const below=Math.max(0,threshold-input-knee/2);
+   return input-Math.min(range,below*(expansionRatio-1));
+  }
+  if(mode==='GATE')return input-range*(1-smooth((input-(threshold-knee/2))/knee));
+  if(mode==='DUCK')return input-range*smooth((input-(threshold-knee/2))/knee);
+  return input;
+ };
+ const thresholdOutput=gateOutputAt(threshold);
+ const points=[];
+ for(let input=-60;input<=0;input+=.5){
+  let output=input;
+  if(kind==='dyn'){
+   if(mode==='EXP')output=input<threshold?threshold+(input-threshold)*ratio:input;
+   else{
+    const kneeWidth=Math.max(0,get('knee',0));
+    if(kneeWidth>0&&input>threshold-kneeWidth/2&&input<threshold+kneeWidth/2){
+     const t=input-(threshold-kneeWidth/2);
+     output=input-(1-1/ratio)*t*t/(2*kneeWidth);
+    }else if(input>=threshold+kneeWidth/2)output=threshold+(input-threshold)/ratio;
+   }
+  }else if(mode==='EXP2'||mode==='EXP3'||mode==='EXP4'){
+   const expansionRatio=mode==='EXP2'?2:mode==='EXP3'?3:4;
+   const below=Math.max(0,threshold-input-knee/2);
+   output=input-Math.min(range,below*(expansionRatio-1));
+  }else if(mode==='GATE'){
+   const opening=smooth((input-(threshold-knee/2))/knee);
+   output=input-range*(1-opening);
+  }else if(mode==='DUCK'){
+   const ducking=smooth((input-(threshold-knee/2))/knee);
+   output=input-range*ducking;
+  }
+  points.push((points.length?'L':'M')+xMap(input).toFixed(1)+' '+yMap(output).toFixed(1));
+ }
+ const curve=points.join(' ');
+ const thresholdX=xMap(threshold).toFixed(1);
+ const thresholdDot=kind==='gate'?'<circle cx="'+xMap(threshold).toFixed(1)+'" cy="'+yMap(thresholdOutput).toFixed(1)+'" r="3.5" fill="#f0c674" stroke="#18212b" stroke-width="1.2"/>':'';
+ const rangeDot=kind==='gate'?'<path d="M'+xMap(rangeInput).toFixed(1)+' '+yMap(rangeInput).toFixed(1)+'V'+yMap(rangeOutput).toFixed(1)+'" stroke="#df91c8" stroke-width="1.4" stroke-dasharray="2 2"/><circle cx="'+xMap(rangeInput).toFixed(1)+'" cy="'+yMap(rangeOutput).toFixed(1)+'" r="3.5" fill="#df91c8" stroke="#18212b" stroke-width="1.2"/>':'';
+ const title=kind==='dyn'?'Dynamics transfer':mode+' transfer';
+ const caption=kind==='dyn'?(enabled?'DYNAMICS ON':'DYNAMICS OFF'):(enabled?'GATE · '+mode:'GATE OFF · '+mode);
+ const axisLabels=kind==='gate'?'':'<span>-60 dB</span>';
+ return '<div class="strip-transfer"><svg viewBox="0 0 300 112" role="img" aria-label="'+title+' curve, '+(enabled?'enabled':'disabled')+', threshold '+threshold+' dB, range '+range+' dB"><path d="M28 10V94H286" fill="none" stroke="#667587" stroke-width="1"/>'+grid+outputTicks+'<path d="M28 '+yMap(-60).toFixed(1)+'L286 '+yMap(0).toFixed(1)+'" fill="none" stroke="#536273" stroke-dasharray="3 3" stroke-width="1"/><path d="M'+thresholdX+' 10V94" stroke="#e0b86b" stroke-dasharray="4 3" stroke-width="1.2"/><path d="'+curve+'" fill="none" stroke="#78b7e0" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>'+rangeDot+thresholdDot+'</svg><div class="strip-transfer-caption">'+axisLabels+'<strong class="strip-visual-status '+(enabled?'on':'off')+'">'+caption+'</strong>'+(kind==='gate'?'':'<span>0 dB</span>')+'</div>'+'</div>';
+}
+function gainEnvelopeVisual(kind,values){
+ const get=(name,fallback)=>{const n=Number(values[name]?.value);return Number.isFinite(n)?n:fallback;};
+ const attack=Math.max(0,get('attack',kind==='gate'?0:10));
+ const hold=Math.max(0,get('hold',10));
+ const release=Math.max(0,get('release',100));
+ const envelopeScale=6120;
+ const x0=28,xEnd=272,span=xEnd-x0;
+ const enabled=Boolean(get('on',0));
+ const autoTime=Boolean(get('auto',0)),autoKnown=values.auto?.known!==false;
+ const envValue=values.env?.display??(Number(values.env?.value)===0?'LIN':Number(values.env?.value)===1?'LOG':null);
+ const envKnown=Boolean(values.env)&&values.env.known!==false;
+ const detectorValue=values.det?.display??(Number(values.det?.value)===0?'PEAK':Number(values.det?.value)===1?'RMS':null);
+ const detectorKnown=Boolean(values.det)&&values.det.known!==false;
+ const yStart=82,yPeak=18;
+ const attackEnd=attack,holdEnd=attack+hold,releaseEnd=holdEnd+release;
+ const yAt=time=>{
+  if(attack>0&&time<attack)return yStart+(yPeak-yStart)*(time/attack);
+  if(time<holdEnd)return yPeak;
+  if(release>0&&time<releaseEnd)return yPeak+(yStart-yPeak)*((time-holdEnd)/release);
+  return yStart;
+ };
+ const times=[0,attackEnd,holdEnd,releaseEnd,envelopeScale].filter((time,index,array)=>time>=0&&time<=envelopeScale&&array.indexOf(time)===index).sort((a,b)=>a-b);
+ if(times[times.length-1]!==envelopeScale)times.push(envelopeScale);
+ const pointCoordinates=times.map(time=>({x:x0+span*time/envelopeScale,y:yAt(time)}));
+ const path=pointCoordinates.map((point,index)=>(index?'L':'M')+point.x.toFixed(1)+' '+point.y.toFixed(1)).join(' ');
+ const markers=pointCoordinates.map(point=>'<circle cx="'+point.x.toFixed(1)+'" cy="'+point.y.toFixed(1)+'" r="3.2" fill="#dcecf8" stroke="#78b7e0" stroke-width="1.6"/>').join('');
+ const status=kind==='gate'?(enabled?'GATE ON':'GATE OFF'):(enabled?'DYNAMICS ON':'DYNAMICS OFF');
+ const timeTicks='<g fill="#8997a6" font-size="8"><text x="'+x0+'" y="97">0</text><text x="'+xEnd+'" y="97" text-anchor="end">'+envelopeScale+' ms</text><text x="150" y="97" text-anchor="middle">Time (ms)</text></g>';
+ return '<div class="strip-visual strip-envelope"><div class="strip-gauge-label"><span>Gain envelope</span><strong class="strip-visual-status '+(enabled?'on':'off')+'">'+status+'</strong></div><svg viewBox="0 0 300 104" role="img" aria-label="'+(kind==='gate'?'Gate attenuation envelope':'Dynamics gain envelope')+' over time: attack '+attack+' milliseconds, hold '+hold+' milliseconds and release '+release+' milliseconds"><path d="M28 10V84H272" fill="none" stroke="#667587"/><path d="M28 34H272M28 58H272" stroke="#293440" stroke-width=".8"/><path d="'+path+'" fill="none" stroke="#78b7e0" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>'+markers+timeTicks+'</svg><div class="strip-visual-foot"><strong class="strip-visual-status '+(autoTime&&autoKnown?'on':'off')+'">'+(autoKnown?(autoTime?'AUTO TIME ON':'AUTO TIME OFF'):'AUTO TIME CHECK')+'</strong><strong class="strip-visual-status '+(envKnown?'on':'off')+'">'+(envKnown?'ENV '+esc(String(envValue??'—')):values.env?'ENV CHECK':'ENV N/A')+'</strong>'+(kind==='dyn'?'<strong class="strip-visual-status '+(detectorKnown?'on':'off')+'">'+(detectorKnown?'DET '+esc(String(detectorValue??'—')):values.det?'DET CHECK':'DET N/A')+'</strong>':'')+'</div></div>';
+}
+function dynamicsVisual(group){const values=stripGroupValues(group);return transferGraph('dyn',values)+gainEnvelopeVisual('dyn',values);}
+function gateVisual(group){const values=stripGroupValues(group);return transferGraph('gate',values)+gainEnvelopeVisual('gate',values);}
+function visualGauge(label,value,min,max,unit,centre=false){
+ const v=Number(value),safe=Number.isFinite(v)?Math.max(min,Math.min(max,v)):min;
+ const pct=(safe-min)/(max-min)*100;
+ const marker=28+pct*2.44;
+ const zero=centre?28+(0-min)/(max-min)*244:null;
+ return '<div class="strip-visual"><div class="strip-gauge-label"><span>'+label+'</span><strong>'+formatStripValue(safe)+unit+'</strong></div><svg viewBox="0 0 300 38" role="img" aria-label="'+label+' '+formatStripValue(safe)+unit+'"><path d="M28 17H272" stroke="#3a4653" stroke-width="8" stroke-linecap="round"/>'+(centre?'<path d="M'+zero+' 8V27" stroke="#8494a5" stroke-width="1.5"/>':'')+'<path d="M28 17H'+marker+'" stroke="#78b7e0" stroke-width="8" stroke-linecap="round"/><circle cx="'+marker+'" cy="17" r="6" fill="#dcecf8" stroke="#78b7e0" stroke-width="2"/><g fill="#8997a6" font-size="9"><text x="28" y="35" text-anchor="middle">'+min+'</text><text x="150" y="35" text-anchor="middle">'+(centre?'0':'')+'</text><text x="272" y="35" text-anchor="middle">'+max+'</text></g></svg></div>';
+}
+function preampVisual(group){
+ const v=stripGroupValues(group),trim=Number(v.trim?.value??0),invert=Boolean(v.invert?.value);
+ return visualGauge('Preamp trim',trim,-18,18,' dB',true)+'<div class="strip-state-row"><span>Polarity</span><strong class="'+(invert?'state-warn':'state-ok')+'">'+(invert?'INVERTED':'NORMAL')+'</strong></div>';
+}
+function delayVisual(group){
+ const v=stripGroupValues(group),time=Math.max(.3,Math.min(500,Number(v.time?.value??.3))),distance=time*.343,enabled=Boolean(v.on?.value);
+ const pct=Math.max(0,Math.min(100,time/500*100));
+ return '<div class="strip-visual delay-visual"><div class="strip-gauge-label"><span>Delay time</span><strong>'+time.toFixed(2)+' ms · ≈ '+distance.toFixed(1)+' m</strong></div><div class="delay-scale"><span style="width:'+pct+'%"></span><i></i></div><div class="strip-visual-foot"><span>0 ms</span><strong class="'+(enabled?'state-ok':'state-muted')+'">'+(enabled?'DELAY ON':'BYPASSED')+'</strong><span>500 ms</span></div></div>';
+}
+function phantomVisual(headamp){
+ const known=Boolean(headamp?.phantomKnown),enabled=Boolean(headamp?.phantom);
+ const status=!headamp?'NOT MAPPED':!known?'STATE CHECK':enabled?'48V ON':'48V OFF';
+ const stateClass=!headamp||!known?'state-warn':enabled?'state-ok':'state-muted';
+ const source=headamp?.source||'Input source unavailable';
+ return '<div class="strip-state-row"><span>Phantom power · '+esc(source)+'</span><strong class="'+stateClass+'">'+status+'</strong></div>';
+}
+function inputPreampVisual(preampGroup,headamp){
+ return '<div class="input-preamp-content"><div class="input-preamp-controls">'+preampVisual(preampGroup)+'</div>'+phantomVisual(headamp)+'</div>';
+}
+function mixVisual(group,muted=false,mutedDcas=[],unknownDcas=[]){
+ const v=stripGroupValues(group);
+ const raw=(name,fallback)=>{const n=Number(v[name]?.value);return Number.isFinite(n)?Math.max(0,Math.min(1,n)):fallback;};
+ const pan=Math.max(-100,Math.min(100,Number(v.pan?.value??0)));
+ const fader=raw('fader',0),monoLevel=raw('mlevel',0),mainEnabled=Boolean(v.st?.value),monoEnabled=Boolean(v.mono?.value);
+ const x=150+pan*1.18;
+ const display=(name,fallback)=>v[name]?.display!==null&&v[name]?.display!==undefined?formatStripValue(v[name].display):fallback;
+ const faderLabel=display('fader',formatStripValue(v.fader?.value??'—'));
+ const monoLabel=display('mlevel',formatStripValue(v.mlevel?.value??'—'));
+ const meter=(label,level,value,on,title)=>'<div class="mix-vertical-meter '+(on?'enabled':'disabled')+'" title="'+title+'"><span>'+label+'</span><span class="mix-meter-state">'+(on?'ON':'OFF')+'</span><div class="mix-vertical-track"><i style="height:'+(level*100).toFixed(1)+'%"></i></div><strong class="'+(on?'state-ok':'state-muted')+'">'+esc(value)+'</strong></div>';
+ const dcaMuted=mutedDcas.length>0,dcaUnknown=unknownDcas.length>0;const muteText=muted?(dcaMuted?'BOTH · CHANNEL + DCA':'CHANNEL MUTE'):dcaMuted?'DCA MUTE':dcaUnknown?'DCA MUTE CHECK':'NOT MUTED';const muteClass=(muted||dcaMuted)?'is-muted':dcaUnknown?'is-unknown':'';return '<div class="strip-visual mix-visual"><div class="mix-route-head"><strong>MAIN MIX</strong></div><div class="mix-pan-block"><div class="strip-gauge-label"><span>Pan</span><strong>'+(pan===0?'Centre':(pan<0?Math.abs(pan)+'% L':pan+'% R'))+'</strong></div><svg viewBox="0 0 300 34" role="img" aria-label="Main mix pan"><path d="M32 13H268" stroke="#3a4653" stroke-width="7" stroke-linecap="round"/><path d="M150 4V23" stroke="#8494a5" stroke-width="1.5"/><circle cx="'+x+'" cy="13" r="6" fill="#dcecf8" stroke="#78b7e0" stroke-width="2"/><g fill="#8997a6" font-size="9"><text x="32" y="32" text-anchor="middle">L</text><text x="150" y="32" text-anchor="middle">C</text><text x="268" y="32" text-anchor="middle">R</text></g></svg></div><div class="mix-vertical-levels">'+meter('M/C',monoLevel,monoLabel,monoEnabled,'Mono / Centre send level')+meter('MAIN',fader,faderLabel,mainEnabled,'Main L/R send level')+'</div><div class="mix-mute-indicator '+muteClass+'">'+muteText+'</div></div>';
+}
+function filterVisual(group,keySource){
+ const v=stripGroupValues(group),type=String(v.type?.display??v.type?.value??'LC12').toUpperCase(),freq=Math.max(20,Math.min(20000,Number(v.f?.value??1000)));
+ const enabled=Boolean(v.on?.value),xMap=f=>28+(Math.log(Math.max(20,Math.min(20000,f))/20)/Math.log(1000))*244;
+ const x=xMap(freq),suffixMatch=type.match(/(\d+)$/),typeNumber=suffixMatch?Number(suffixMatch[1]):1;
+ const order=Math.max(1,Math.min(10,Number.isFinite(typeNumber)?typeNumber:1));
+ const keySourceLabel=keySource?.display??keySource?.value??'Unknown';
+ const keySourceKnown=keySource?.known!==false;
+ const yMap=db=>12+Math.max(0,Math.min(48,-db))*1.45;
+ const y0=yMap(0),y3=yMap(-3.0103);
+ let kind,points=[];
+ if(type.startsWith('LC'))kind='high-pass';
+ else if(type.startsWith('HC'))kind='low-pass';
+ else kind='band-pass';
+ for(let i=0;i<=100;i++){
+  const f=20*Math.pow(1000,i/100);
+  let db;
+  if(kind==='high-pass')db=-10*Math.log10(1+Math.pow(freq/f,2*order));
+  else if(kind==='low-pass')db=-10*Math.log10(1+Math.pow(f/freq,2*order));
+  else{
+   const low=Math.max(20,freq/Math.pow(2,order/2)),high=Math.min(20000,freq*Math.pow(2,order/2));
+   db=-10*Math.log10(1+Math.pow(low/f,2*order))-10*Math.log10(1+Math.pow(f/high,2*order));
+  }
+  points.push((i?'L':'M')+xMap(f).toFixed(1)+' '+yMap(db).toFixed(1));
+ }
+ const curve=points.join(' ');
+ const cutLine='<path d="M28 '+y3.toFixed(1)+'H272" stroke="#e0b86b" stroke-width="1" stroke-dasharray="3 3"/>';
+ const grid='<path d="M28 '+y0.toFixed(1)+'H272M28 '+yMap(-12).toFixed(1)+'H272M28 '+yMap(-24).toFixed(1)+'H272M28 '+yMap(-36).toFixed(1)+'H272" stroke="#293440" stroke-width=".8"/>';
+ const axisLabels='<g fill="#8997a6" font-size="8"><text x="25" y="'+(y0+3).toFixed(1)+'" text-anchor="end">0</text><text x="25" y="'+(y3+3).toFixed(1)+'" text-anchor="end">−3</text><text x="28" y="94">20 Hz</text><text x="272" y="94" text-anchor="end">20 kHz</text></g>';
+ const marker='<path d="M'+x.toFixed(1)+' 10V82" stroke="#8997a6" stroke-dasharray="2 3"/>';
+ return '<div class="strip-visual"><div class="strip-gauge-label"><span>Sidechain filter</span><strong>'+esc(String(keySourceLabel))+' · '+esc(type)+' · '+freq.toFixed(0)+' Hz</strong></div><svg viewBox="0 0 300 100" role="img" aria-label="'+kind+' sidechain filter response at '+freq.toFixed(0)+' hertz; key source '+esc(String(keySourceLabel))+'; passband 0 decibels and dotted minus 3 decibel reference, '+(enabled?'enabled':'disabled')+'"><path d="M28 10V82H272" fill="none" stroke="#667587"/>'+grid+cutLine+marker+'<path d="'+curve+'" fill="none" stroke="#78b7e0" stroke-width="2.5" stroke-linecap="round"/>'+axisLabels+'</svg><div class="strip-visual-foot"><strong class="strip-visual-status '+(enabled?'on':'off')+'">'+(enabled?'FILTER ON':'FILTER OFF')+'</strong><span class="'+(keySourceKnown?'':'state-warn')+'">'+(keySourceKnown?'':'KEY SOURCE CHECK')+'</span></div></div>';
+}
+function insertVisual(group,allGroups=[],headamp=null,fxRack=[]){
+ const v=stripGroupValues(group),enabled=Boolean(v.on?.value),position=String(v.pos?.display??v.pos?.value??'PRE').toUpperCase(),source=v.sel?.display??v.sel?.value??'OFF',pre=position==='PRE';
+ const byName=Object.fromEntries(allGroups.map(item=>[item.name,stripGroupValues(item)]));
+ const fxSource=String(source).toUpperCase().replace(/\s+/g,'');
+ const fxReturnMatch=fxSource.match(/^FXR(\d+)$/);
+ const fxSlotMatch=fxSource.match(/^FX(\d+)[LR]$/);
+ const fxSlot=fxReturnMatch?Math.ceil(Number(fxReturnMatch[1])/2):fxSlotMatch?Number(fxSlotMatch[1]):null;
+ const fxEffect=fxSlot?fxRack.find(effect=>Number(effect.number)===fxSlot):null;
+ const sourceLabel=fxSlot?(String(source)+' · FX'+fxSlot+' '+(fxEffect?.name||'EFFECT')+(fxEffect?.known===false?' · CHECK':'')):source;
+ const state=(value,known=true)=>known===false||value===undefined||value===null?'unknown':Boolean(value)?'enabled':'disabled';
+ const stages=[
+  {name:'Phantom Power',label:'48V',state:state(headamp?.phantom,headamp?.phantomKnown),detail:headamp?.phantomKnown===false?'State not received':headamp?.phantom?'48V enabled':'48V disabled'},
+  {name:'Delay',label:'Δt',state:state(byName.delay?.on?.value,byName.delay?.on?.known),detail:'Channel delay'},
+  {name:'Low Cut',svg:'<path d="M5 31L17 31L23 23L30 10L39 10"/>',state:state(byName.preamp?.hpon?.value,byName.preamp?.hpon?.known),detail:'High-pass filter'},
+  {name:'Gate',svg:'<path d="M5 31L5 18L18 18L18 10L39 10"/>',state:state(byName.gate?.on?.value,byName.gate?.on?.known),detail:'Noise gate'},
+  {name:'EQ',svg:'<path d="M4 25C12 12 17 10 23 15S33 25 40 14"/>',state:state(byName.eq?.on?.value,byName.eq?.on?.known),detail:'Equaliser'},
+  {name:'Dynamics',svg:'<path d="M5 31C9 17 17 10 39 8"/>',state:state(byName.dyn?.on?.value,byName.dyn?.on?.known),detail:'Compressor / dynamics'}
+ ];
+ const icons=stages.map(stage=>'<div class="insert-stage '+stage.state+'" role="img" aria-label="'+stage.name+' · '+stage.detail+'" title="'+stage.name+' · '+stage.detail+'">'+(stage.label?'<strong style="font-size:10px;font-weight:800;line-height:1;letter-spacing:-.5px">'+stage.label+'</strong>':'<svg viewBox="0 0 44 38" aria-hidden="true">'+stage.svg+'</svg>')+'</div>').join('');
+ const marker=(label,active,cls)=>'<div class="insert-marker '+cls+(active?' active':'')+'" title="'+label+': insert '+(active?'selected':'alternative')+'" aria-label="'+label+(active?' selected':' alternative')+'"><svg viewBox="0 0 20 24" aria-hidden="true"><path d="M10 23V6M4 12L10 5L16 12"/></svg><span>'+label+'</span></div>';
+ return '<div class="strip-visual insert-visual"><div class="insert-visual-meta"><span class="strip-visual-status '+(enabled?'on':'off')+'">'+(enabled?'INSERT ON':'INSERT OFF')+'</span><strong>'+esc(String(sourceLabel))+'</strong></div><div class="insert-position-visual"><div class="insert-chain">'+icons+'</div><div class="insert-markers">'+marker('PRE',pre,'pre')+marker('POST',!pre,'post')+'</div></div></div>';
+}
+function sendPairVisual(groupA,groupB,pair,pairLabel,busNames={}){
+ const number=Number(groupA.name.split('/')[1]),partnerNumber=number+1;
+ const link=pair?.link||{linked:false,known:false},typeValue=pair?.type;
+ const pan=Math.max(-100,Math.min(100,Number(pair?.pan?.value)||0)),hasPan=Boolean(link.linked&&pair?.pan),x=150+pan*1.18;
+ const follow=Boolean(pair?.panFollow?.value),tap=typeValue?.display??typeValue?.value??'—';
+ const linkLabel=link.known===false?'LINK UNKNOWN':link.linked?'STEREO LINKED':'NOT LINKED';
+ const shared='<div class="send-pair-shared"><div class="send-pair-shared-meta"><strong class="'+(link.known===false?'state-warn':link.linked?'state-ok':'state-muted')+'">'+linkLabel+'</strong><span class="send-pair-tap">'+(typeValue?esc(String(tap)):'Not received')+'</span></div>'+(hasPan?'<div class="send-pair-pan"><svg viewBox="0 0 300 34" role="img" aria-label="Stereo send pan, left centre right"><path d="M32 13H268" stroke="#3a4653" stroke-width="7" stroke-linecap="round"/><path d="M150 4V23" stroke="#8494a5" stroke-width="1.5"/><circle cx="'+x+'" cy="13" r="6" fill="#dcecf8" stroke="#78b7e0" stroke-width="2"/><g fill="#8997a6" font-size="9"><text x="32" y="32" text-anchor="middle">L</text><text x="150" y="32" text-anchor="middle">C</text><text x="268" y="32" text-anchor="middle">R</text></g></svg>'+(pair?.panFollow?'<div class="send-meta"><span>FOLLOW</span><strong>'+(follow?'ON':'OFF')+'</strong></div>':'')+'</div>':'')+'</div>';
+ const columns=[groupA,groupB].filter(Boolean).map(group=>{
+  const v=stripGroupValues(group),n=Number(group.name.split('/')[1]),enabled=Boolean(v.on?.value);
+  const level=Math.max(0,Math.min(1,Number(v.level?.value)||0));
+  const levelLabel=v.level?.display!==null&&v.level?.display!==undefined?formatStripValue(v.level.display):formatStripValue(v.level?.value??'—');
+  const known=Object.values(v).every(item=>item.known!==false);
+  const busName=busNames[n]||('Bus '+String(n).padStart(2,'0'));
+  const rows=group.values.filter(item=>!['on','level','pan','type','panFollow'].includes(item.name)).map(item=>{const label=stripFieldNames[item.name]||item.name.replace(/([A-Z])/g,' $1').replace(/^./,x=>x.toUpperCase());const value=item.display===null||item.display===undefined?formatStripValue(item.value):formatStripValue(item.display);return '<div class="key">'+esc(label)+'</div><div class="value '+(!item.known?'unknown':'')+'">'+esc(value)+(item.known?'':' · CHECK')+'</div>';}).join('');
+  return '<div class="send-bus-column"><div class="send-state-row"><span class="send-number">'+esc(busName)+'</span><strong class="'+(enabled?'state-ok':'state-muted')+'">'+(enabled?'ON':'OFF')+'</strong></div><div class="level-track send-level-track" role="img" aria-label="Send level '+levelLabel+'" title="Send level: '+esc(levelLabel)+'"><span style="height:'+(level*100).toFixed(1)+'%"></span><i class="bus-unity-marker" aria-hidden="true"></i></div><div class="detail-values">'+rows+'</div><div class="strip-visual-foot"><strong class="'+(known?'state-ok':'state-warn')+'">'+(known?'LIVE':'CHECK')+'</strong></div></div>';
+ }).join('');
+ return '<div class="strip-visual send-pair-visual">'+shared+'<div class="send-pair-columns">'+columns+'</div></div>';
+}
+function groupVisual(group,allGroups=[],headamp=null,fxRack=[]){
+ if(group.name==='gate')return gateVisual(group);
+ if(group.name==='dyn')return dynamicsVisual(group);
+ if(group.name==='preamp')return preampVisual(group);
+ if(group.name==='delay')return delayVisual(group);
+ if(group.name==='mix')return mixVisual(group);
+ if(/^mix\/\d{2}$/.test(group.name))return sendVisual(group);
+ if(group.name==='gate/filter'||group.name==='dyn/filter')return filterVisual(group);
+ if(group.name==='insert')return insertVisual(group,allGroups,headamp,fxRack);
+ return '';
+}
+function stripIconColour(value){
+ const code=Number(value);
+ const foreground={1:'#ff8585',2:'#8bea9f',3:'#ffe47a',4:'#82caff',5:'#e9a0e4',6:'#75e4d8',7:'#f2f4f7'};
+ const backgrounds={9:'#d66b6b',10:'#64b77b',11:'#d9bd5a',12:'#5b9fd0',13:'#bb78b5',14:'#55b9b0',15:'#e2e8f0'};
+ return foreground[code]||backgrounds[code]||(code===8?'#9ca3af':'#b8c0ca');
+}
+function stripTitleColourStyle(value){
+ const code=Number(value);
+ const foreground={1:'#ff8585',2:'#8bea9f',3:'#ffe47a',4:'#82caff',5:'#e9a0e4',6:'#75e4d8',7:'#f2f4f7'};
+ const backgrounds={9:'#d66b6b',10:'#64b77b',11:'#d9bd5a',12:'#5b9fd0',13:'#bb78b5',14:'#55b9b0',15:'#e2e8f0'};
+ let background='#242e39',color='#e9edf2';
+ if(code===0){background='#000000';color='#b8c0ca';}
+ else if(code===8){background='#9ca3af';color='#000000';}
+ else if(foreground[code]){background='#000000';color=foreground[code];}
+ else if(backgrounds[code]){background=backgrounds[code];color='#000000';}
+ return 'display:inline-block;padding:7px 11px;border-radius:6px;background:'+background+';color:'+color+';margin:0 0 8px';
+}
+let stripDetailRequestId=0;
+let stripDetailRefreshInFlight=false;
+async function loadStripDetail(family,number,linkedNumber,quiet=false){
+ if(quiet&&stripDetailRefreshInFlight)return;
+ const requestId=++stripDetailRequestId;
+ if(quiet)stripDetailRefreshInFlight=true;
+ const root=document.querySelector('#strip-detail');
+ if(!quiet)root.innerHTML='<div class="empty">Loading strip settings…</div>';
+ const requests=[number,...(linkedNumber?[linkedNumber]:[])].map(n=>fetch('/api/strip/'+family+'/'+n).then(r=>{if(!r.ok)throw new Error('Strip settings unavailable');return r.json();}));
+ try{
+  const [data,dcaResponse,channelsResponse,fxRackResponse]=await Promise.all([Promise.all(requests),fetch('/api/dcas'),fetch('/api/channels'),fetch('/api/fx-rack')]);
+  if(!dcaResponse.ok)throw new Error('DCA names unavailable');
+  if(!channelsResponse.ok)throw new Error('Bus names unavailable');
+  if(!fxRackResponse.ok)throw new Error('FX rack names unavailable');
+  const [dcaData,channelData,fxRackData]=await Promise.all([dcaResponse.json(),channelsResponse.json(),fxRackResponse.json()]);
+  const fxRack=fxRackData.effects||[];
+  const busNames=Object.fromEntries(channelData.filter(item=>item.stripType==='bus').map(item=>[Number(item.number),item.name||('Bus '+String(item.number).padStart(2,'0'))]));
+  if(requestId!==stripDetailRequestId)return;
+  dcaNames=Object.fromEntries((dcaData.dcas||[]).map(d=>[Number(d.number),d.name||('DCA '+d.number)]));
+  root.innerHTML=data.map((item,index)=>{
+   const strip=item.strip||{},name=strip.name||((stripFamilyNames[family]||'Strip')+' '+item.number);
+   const heading=(stripFamilyNames[family]||'Strip')+' '+String(item.number).padStart(2,'0')+' · '+name;
+   const dca=(strip.dca_mask||0),muteMask=(strip.mute_mask||0);
+   const sections=item.groups.map(group=>{
+    const rows=group.values.map(v=>{
+     const label=stripFieldNames[v.name]||v.name.replace(/([A-Z])/g,' $1').replace(/^./,x=>x.toUpperCase());
+     const value=v.display===null||v.display===undefined?formatStripValue(v.value):formatStripValue(v.display);
+     return '<div class="key">'+esc(label)+'</div><div class="value '+(!v.known?'unknown':'')+'" title="'+esc(v.known?'Received / simulator state':'Not yet received from console')+'">'+esc(value)+(v.known?'':' · CHECK')+'</div>';
+    }).join('');
+    return '<section class="detail-section"><h3>'+esc(group.name.replaceAll('/',' · '))+'</h3>'+((group.name==='gate'||group.name==='dyn')?groupVisual(group):'')+'<div class="detail-values">'+rows+'</div></section>';
+   }).join('');
+   const assignments=item.groupAssignments||{dcas:Array.from({length:8},(_,n)=>dca&(1<<n)?n+1:null).filter(Boolean),muteGroups:Array.from({length:6},(_,n)=>muteMask&(1<<n)?n+1:null).filter(Boolean),dcaKnown:true,muteKnown:true};
+   const groupRow=(label,count,numbers,known,isDca,mutedDcas=[],unknownDcas=[])=>'<div class="strip-group-row"><div class="strip-group-label">'+label+'</div><div class="strip-group-chips" style="--group-count:'+count+'">'+Array.from({length:count},(_,index)=>{const n=index+1,assigned=numbers.includes(n),muted=isDca&&mutedDcas.includes(n),muteUnknown=isDca&&unknownDcas.includes(n),stateClass=!known?'unknown':assigned?(muted?'assigned dca-muted':muteUnknown?'assigned dca-mute-unknown':'assigned'):'unassigned',status=!known?'CHECK':!assigned?'OFF':muted?'MUTED':muteUnknown?'MUTE CHECK':'ON',title=!known?'Assignment state not received':!assigned?'Not assigned':muted?'Assigned · DCA muted':muteUnknown?'Assigned · DCA mute state unknown':'Assigned';return isDca?'<a class="strip-group-chip '+stateClass+'" href="#dca/'+n+'" title="'+esc(dcaNames[n]||('DCA '+n))+' · DCA '+n+' · '+title+'"><strong>'+esc(dcaNames[n]||('DCA '+n))+'</strong><span>D'+n+' · '+status+'</span></a>':'<div class="strip-group-chip '+stateClass+'" title="Mute group '+n+' · '+title+'"><strong>M'+n+'</strong><span>'+status+'</span></div>';}).join('')+'</div></div>';
+   const stripTypeByFamily={ch:'channel',auxin:'aux',fxrtn:'fx_return',bus:'bus'}[family];const channelMuteData=channelData.find(entry=>entry.stripType===stripTypeByFamily&&Number(entry.number)===Number(item.number));const dcaAssignmentVisual='<div class="strip-group-assignments">'+groupRow('DCA ASSIGNMENT',8,assignments.dcas,assignments.dcaKnown,true,channelMuteData?.mutedDcas||[],channelMuteData?.dcaMuteUnknown||[])+'</div>';
+   const muteGroupAssignmentVisual='<div class="strip-group-assignments">'+groupRow('MUTE GROUPS',6,assignments.muteGroups,assignments.muteKnown,false)+'</div>';
+   const eqBands=item.groups.filter(g=>g.name.startsWith('eq/')).map(g=>{const v=Object.fromEntries(g.values.map(x=>[x.name,x.value]));return {type:v.type,frequency:v.f,gain:v.g,q:v.q};});
+   const eqOn=Boolean((item.groups.find(g=>g.name==='eq')?.values||[]).find(v=>v.name==='on')?.value);
+   const preampGroup=item.groups.find(g=>g.name==='preamp');
+   const preampValues=Object.fromEntries((preampGroup?.values||[]).map(v=>[v.name,v.value]));
+   const lowCutAvailable=Object.prototype.hasOwnProperty.call(preampValues,'hpon');
+   const lowCutOn=Boolean(preampValues.hpon);
+   const lowCutSlope=[12,18,24][Number(preampValues.hpslope)]||12;
+   const lowCutFrequency=Number(preampValues.hpf)||20;
+   const curveBands=lowCutAvailable?[{type:0,frequency:lowCutFrequency,gain:0,q:1,slope:lowCutSlope,isLowCut:true,enabled:lowCutOn},...eqBands]:eqBands;
+   const configGroup=item.groups.find(g=>g.name==='config'),automixGroup=item.groups.find(g=>g.name==='automix');
+   const headerItems=[];
+   const addHeaderItem=(label,value,known=true)=>{if(value===null||value===undefined||value==='')return;headerItems.push('<span class="strip-header-item"><small>'+esc(label)+'</small><strong>'+esc(formatStripValue(value))+(known?'':' · CHECK')+'</strong></span>');};
+   const configValues=stripGroupValues(configGroup),automixValues=stripGroupValues(automixGroup);
+   const iconValue=Number(configValues.icon?.value);
+   if(configValues.icon?.known===false)addHeaderItem('ICON',configValues.icon?.display??configValues.icon?.value,false);
+   const hasIcon=Number.isInteger(iconValue)&&iconValue>=1&&iconValue<=74;
+   const iconColour=stripIconColour(configValues.color?.value);
+   const iconArtwork=hasIcon?'<svg class="strip-header-icon-art" style="color:'+iconColour+'" viewBox="0 0 64 64" aria-hidden="true"><use href="/console-icons.svg#icon-'+iconValue+'"></use></svg>':'';
+   headerItems.push('<span class="strip-header-item strip-header-icon" role="img" aria-label="Channel icon '+(Number.isInteger(iconValue)?iconValue:'not set')+'" title="Channel icon '+(Number.isInteger(iconValue)?iconValue:'not set')+'">'+iconArtwork+'</span>');
+   // Colour and Automix are shown in their dedicated visual locations below.
+   const headerMeta=headerItems.length?'<div class="strip-header-meta">'+headerItems.join('')+'</div>':'';
+   const inputPreampGroup=item.groups.find(g=>g.name==='preamp');
+   const inputSource=configValues.source?.display??configValues.source?.value??'Input source unavailable';
+   const inputCard='<section class="detail-section input-preamp-card"><h3>Input &amp; Preamp <span class="input-preamp-source">· '+esc(formatStripValue(inputSource))+'</span></h3>'+inputPreampVisual(inputPreampGroup,item.headamp)+'</section>';
+   const gateGroup=item.groups.find(g=>g.name==='gate');
+   const gateFilterGroup=item.groups.find(g=>g.name==='gate/filter');
+   const dynGroup=item.groups.find(g=>g.name==='dyn');
+   const dynFilterGroup=item.groups.find(g=>g.name==='dyn/filter');
+   const gateValues=gateGroup?stripGroupValues(gateGroup):null;
+   const dynValues=dynGroup?stripGroupValues(dynGroup):null;
+   const processingRows=(sourceGroup,names)=>sourceGroup?(sourceGroup.values||[]).filter(v=>names.includes(v.name)).map(v=>{
+    const label=stripFieldNames[v.name]||v.name.replace(/([A-Z])/g,' $1').replace(/^./,x=>x.toUpperCase());
+    const value=v.display===null||v.display===undefined?formatStripValue(v.value):formatStripValue(v.display);
+    return '<div class="processing-value"><div class="key">'+esc(label)+'</div><div class="value '+(!v.known?'unknown':'')+'">'+esc(value)+(v.known?'':' · CHECK')+'</div></div>';
+   }).join(''):'';
+   const expandedRows=(sourceGroup,names)=>{const rows=processingRows(sourceGroup,names);return rows?'<div class="processing-values processing-expanded-values">'+rows+'</div>':'';};
+   const processingTransferNames=sourceGroup=>(sourceGroup?.values||[]).map(v=>v.name).filter(name=>!['attack','hold','release','keysrc','on'].includes(name));
+   const filterRows=(sourceGroup,filterGroup)=>({values:[...(sourceGroup?.values||[]).filter(v=>v.name==='keysrc'),...(filterGroup?.values||[])]});
+   const gateFilterRows=filterRows(gateGroup,gateFilterGroup);
+   const dynFilterRows=filterRows(dynGroup,dynFilterGroup);
+   const gatePreview=gateGroup?'<div class="detail-gate-preview"><div class="processing-card-heading"><div class="detail-gate-title">GATE</div><button class="processing-dialog-open" type="button" onclick="event.stopPropagation();openProcessingDialog(this,\'gate\')">EXPAND ↗</button></div><div class="detail-gate-charts"><div>'+transferGraph('gate',gateValues)+expandedRows(gateGroup,processingTransferNames(gateGroup))+'</div><div>'+gainEnvelopeVisual('gate',gateValues)+expandedRows(gateGroup,['attack','hold','release'])+'</div>'+(gateFilterGroup?'<div>'+filterVisual(gateFilterGroup,gateValues.keysrc)+expandedRows(gateFilterRows,gateFilterRows.values.map(v=>v.name))+'</div>':'')+'</div></div>':'';
+   const dynPreview=dynGroup?'<section class="detail-section dyn-compact-card"><div class="processing-card-heading"><h3>Dynamics</h3><button class="processing-dialog-open" type="button" onclick="event.stopPropagation();openProcessingDialog(this,\'dyn\')">EXPAND ↗</button></div><div class="processing-visuals"><div class="processing-chart-group">'+transferGraph('dyn',dynValues)+expandedRows(dynGroup,processingTransferNames(dynGroup))+'</div><div class="processing-chart-group">'+gainEnvelopeVisual('dyn',dynValues)+expandedRows(dynGroup,['attack','hold','release'])+'</div>'+(dynFilterGroup?'<div class="processing-chart-group">'+filterVisual(dynFilterGroup,dynValues.keysrc)+expandedRows(dynFilterRows,dynFilterRows.values.map(v=>v.name))+'</div>':'')+'</div></section>':'';
+
+   const sendGroups=item.groups.filter(g=>/^mix\/\d{2}$/.test(g.name));
+   const mixGroup=item.groups.find(g=>g.name==='mix');
+   const mixPreview=mixGroup?'<div class="detail-mix-preview">'+mixVisual(mixGroup,Boolean(strip.muted),channelMuteData?.mutedDcas||[],channelMuteData?.dcaMuteUnknown||[])+'</div>':'';
+   const automixPreview=automixGroup?'<div class="detail-automix-preview">'+[['AUTOMIX',automixValues.group],['WEIGHT',automixValues.weight]].filter(([,v])=>v&&v.value!==null&&v.value!==undefined).map(([label,v])=>'<div class="detail-automix-item"><span>'+label+'</span><strong>'+esc(formatStripValue(v.display??v.value))+(v.known===false?' · CHECK':'')+'</strong></div>').join('')+'</div>':'';
+   const mixStack='<div class="detail-mix-stack">'+automixPreview+mixPreview+'</div>';
+   const matrixPreview=item.family==='bus'&&sendGroups.length?'<div class="detail-matrix-preview"><div class="detail-matrix-title">MATRIX SENDS</div><div class="detail-matrix-grid">'+sendGroups.map(group=>{const v=stripGroupValues(group),level=Math.max(0,Math.min(1,Number(v.level?.value)||0))*100,enabled=Boolean(v.on?.value),known=v.level?.known!==false&&v.on?.known!==false,label=v.level?.display!==null&&v.level?.display!==undefined?formatStripValue(v.level.display):Math.round(level)+'%';return '<div class="detail-matrix-send"><div class="detail-matrix-send-head"><span>MATRIX '+String(Number(group.name.split('/')[1])).padStart(2,'0')+'</span><strong class="'+(!known?'state-warn':enabled?'state-ok':'state-muted')+'">'+(!known?'CHECK':enabled?esc(label):'OFF')+'</strong></div><div class="detail-matrix-track"><i style="width:'+(enabled?level:0)+'%"></i></div></div>';}).join('')+'</div></div>':'';
+   const delayGroup=item.groups.find(g=>g.name==='delay');
+   const delayPreview=delayGroup?'<div class="detail-delay-preview">'+delayVisual(delayGroup)+'</div>':'';
+   const insertGroup=item.groups.find(g=>g.name==='insert');
+   const insertPreview=insertGroup?'<div class="detail-insert-preview">'+insertVisual(insertGroup,item.groups,item.headamp,fxRack)+'</div>':'';
+   const titleStyle=stripTitleColourStyle(configValues.color?.value);
+   const summary='<div class="detail-header-block"><div class="detail-header-content"><div class="detail-hero"><div class="detail-left-stack"><div class="detail-title-row"><h2 style="'+titleStyle+'">'+esc(heading)+'</h2>'+headerMeta+'</div>'+inputCard+delayPreview+insertPreview+'<div class="detail-mute-group-bottom">'+muteGroupAssignmentVisual+'</div></div><div class="detail-header-visuals '+(matrixPreview?'has-matrix':'no-matrix')+'"><div class="detail-eq-stack">'+gatePreview+'<div class="detail-eq-preview">'+eqSvg({eqBands:curveBands,eqOn:eqOn||lowCutOn})+'</div>'+dynPreview+dcaAssignmentVisual+'</div>'+mixStack+matrixPreview+'</div></div></div></div>';
+   const sendPairs={};
+   item.groups.filter(g=>/^mix\/\d{2}$/.test(g.name)).forEach(group=>{const number=Number(group.name.split('/')[1]),pairNumber=number%2?number:number-1;if(number%2){const values=Object.fromEntries(group.values.map(v=>[v.name,v]));sendPairs[pairNumber]={link:item.busLinks?.[pairNumber+'-'+(pairNumber+1)]||{linked:false,known:false},type:values.type,pan:values.pan,panFollow:values.panFollow};}});
+   const sendGroupNames=new Set(sendGroups.map(g=>g.name));
+   const nonSendGroups=item.groups.filter(g=>!['eq','grp','config','automix'].includes(g.name)&&!g.name.startsWith('eq/')&&!sendGroupNames.has(g.name));
+   const regularGroups=nonSendGroups.filter(g=>!['preamp','gate','gate/filter','dyn','dyn/filter','mix','delay','insert'].includes(g.name));
+   const detailGroups=regularGroups;
+    const renderDetailGroup=group=>{
+     const filterGroup=group.name==='gate'||group.name==='dyn'?item.groups.find(g=>g.name===group.name+'/filter'):null;
+     const processing=group.name==='dyn'||group.name==='gate';
+     const rowsFor=(sourceGroup,names)=>sourceGroup.values.filter(v=>v.name!=='on'&&(!names||names.includes(v.name))).map(v=>{
+      const label=stripFieldNames[v.name]||v.name.replace(/([A-Z])/g,' $1').replace(/^./,x=>x.toUpperCase());
+      const value=v.display===null||v.display===undefined?formatStripValue(v.value):formatStripValue(v.display);
+      return '<div class="processing-value"><div class="key">'+esc(label)+'</div><div class="value '+(!v.known?'unknown':'')+'">'+esc(value)+(v.known?'':' · CHECK')+'</div></div>';
+     }).join('');
+     const heading=group.name==='dyn'?'Dynamics':group.name==='gate'?'Gate':group.name==='insert'?'FX Insert':group.name==='mix'?'Main Mix':group.name.replaceAll('/',' · ');
+     if(processing){
+      const transferNames=['thr','ratio','knee','mode','det','auto','env','range','mgain','mix'];
+      const envelopeNames=['attack','hold','release'];
+      const assigned=new Set([...transferNames,...envelopeNames,'mgain','mix','keysrc','on']);
+      const extraNames=group.values.map(v=>v.name).filter(name=>!assigned.has(name));
+      const values=stripGroupValues(group);
+      const kind=group.name==='dyn'?'dyn':'gate';
+      const transferValues=kind==='gate'?'':'<div class="processing-values">'+rowsFor(group,transferNames.concat(extraNames))+'</div>';
+      const charts='<div class="processing-chart-group">'+transferGraph(kind,values)+transferValues+'</div>'+
+       '<div class="processing-chart-group">'+gainEnvelopeVisual(kind,values)+'</div>'+
+       (filterGroup?'<div class="processing-chart-group">'+filterVisual(filterGroup,values.keysrc)+'</div>':'');
+      return '<section class="detail-section processing-section"><h3>'+esc(heading)+'</h3><div class="processing-visuals">'+charts+'</div></section>';
+     }
+     const rows=group.values.map(v=>{
+      const label=stripFieldNames[v.name]||v.name.replace(/([A-Z])/g,' $1').replace(/^./,x=>x.toUpperCase());
+      const value=v.display===null||v.display===undefined?formatStripValue(v.value):formatStripValue(v.display);
+      return '<div class="key">'+esc(label)+'</div><div class="value '+(!v.known?'unknown':'')+'">'+esc(value)+(v.known?'':' · CHECK')+'</div>';
+     }).join('');
+     const visual=groupVisual(group,item.groups,item.headamp,fxRack);
+     return '<section class="detail-section"><h3>'+esc(heading)+'</h3>'+visual+'<div class="detail-values">'+rows+'</div></section>';
+    };
+   const regularSections=detailGroups.map(renderDetailGroup).join('');
+   const pairSections=sendGroups.filter(group=>Number(group.name.split('/')[1])%2===1).map(group=>{const number=Number(group.name.split('/')[1]),partner=item.groups.find(candidate=>candidate.name==='mix/'+String(number+1).padStart(2,'0'));const pair=sendPairs[number];const label=item.family==='bus'?'MATRIX':'BUS';return '<section class="detail-section"><h3>'+label+' '+String(number).padStart(2,'0')+'/'+String(number+1).padStart(2,'0')+'</h3>'+sendPairVisual(group,partner,pair,label,busNames)+'</section>';}).join('');
+   const nonEqSections=regularSections+'<div class="bus-pairs-grid">'+pairSections+'</div>';
+   return summary+'<div class="detail-grid">'+nonEqSections+'</div>';
+  }).join('<div class="muted">Stereo-linked partner</div>');
+ }catch(e){
+  if(!quiet&&requestId===stripDetailRequestId)root.innerHTML='<div class="empty">Could not load the complete strip settings. '+esc(e.message)+'</div>';
+ }finally{
+  if(quiet)stripDetailRefreshInFlight=false;
+ }
+}
+function openStripCard(card){
+ if(!card||card.classList.contains('off'))return;
+ const family=card.dataset.stripFamily,number=Number(card.dataset.stripNumber),linked=card.dataset.stripLinked;
+ if(!family||!Number.isInteger(number)||number<1)return;
+ location.hash='strip/'+family+'/'+String(number).padStart(2,'0')+(linked?'/'+linked:'');
+}
+document.querySelector('#dca-cards').addEventListener('click',event=>openDcaCard(event.target.closest('.dca-card[data-dca-number]')));
+document.querySelector('#dca-back').addEventListener('click',()=>{location.hash='channels-panel';});
+document.querySelector('#channels').addEventListener('click',event=>{
+ openStripCard(event.target.closest('.channel[data-strip-family]'));
+});
+function openProcessingDialog(button,kind){
+ const card=button?.closest(kind==='gate'?'.detail-gate-preview':'.dyn-compact-card');
+ const source=card?.querySelector(kind==='gate'?'.detail-gate-charts':'.processing-visuals');
+ if(!source)return;
+ const overlay=document.createElement('div');
+ overlay.className='eq-dialog-overlay';
+ overlay.setAttribute('role','dialog');
+ overlay.setAttribute('aria-modal','true');
+ overlay.setAttribute('aria-label',kind==='gate'?'Gate details':'Dynamics details');
+ const panel=document.createElement('div');
+ panel.className='eq-dialog-panel';
+ const close=document.createElement('button');
+ close.type='button';close.className='eq-dialog-close';close.textContent='CLOSE ✕';
+ close.setAttribute('aria-label','Close '+(kind==='gate'?'gate':'dynamics')+' details');
+ const heading=document.createElement('h2');
+ heading.className='eq-dialog-heading';heading.textContent=kind==='gate'?'Gate details':'Dynamics details';
+ const visuals=source.cloneNode(true);
+ visuals.className='processing-dialog-visuals';
+ panel.append(heading,visuals);
+ overlay.append(close,panel);
+ const closeDialog=()=>{overlay.remove();document.removeEventListener('keydown',onKey);};
+ const onKey=event=>{if(event.key==='Escape')closeDialog();};
+ close.addEventListener('click',closeDialog);
+ overlay.addEventListener('click',event=>{if(event.target===overlay)closeDialog();});
+ document.addEventListener('keydown',onKey);
+ document.body.appendChild(overlay);
+ close.focus();
+}
+function openEqDialog(button){
+ const display=button?.closest('.eq-display');
+ if(!display)return;
+ let rows=[];
+ try{rows=JSON.parse(display.dataset.tooltip||'[]');}catch(_error){}
+ const overlay=document.createElement('div');
+ overlay.className='eq-dialog-overlay';
+ overlay.setAttribute('role','dialog');
+ overlay.setAttribute('aria-modal','true');
+ overlay.setAttribute('aria-label','Equaliser settings');
+ const panel=document.createElement('div');
+ panel.className='eq-dialog-panel';
+ const close=document.createElement('button');
+ close.type='button';close.className='eq-dialog-close';close.textContent='CLOSE ✕';close.setAttribute('aria-label','Close EQ details');
+ const heading=document.createElement('h2');
+ heading.className='eq-dialog-heading';heading.textContent='Equaliser details';
+ const graph=display.querySelector('.eq-mini').cloneNode(true);
+ graph.classList.add('eq-dialog-graph');
+ const caption=display.querySelector('.eq-caption')?.cloneNode(true);
+ const values=document.createElement('div');
+ values.className='eq-dialog-values';
+ values.innerHTML='<div class="eq-hover-title">EQ settings</div><table class="eq-hover-table"><thead><tr><th>Setting</th><th>Type</th><th>Frequency</th><th>Gain</th><th>Q / Slope</th></tr></thead><tbody>'+(rows.length?rows.map(row=>'<tr><td>'+esc(row.setting)+'</td><td>'+esc(row.type||'Unknown')+'</td><td>'+esc(row.frequency)+'</td><td>'+esc(row.gain)+'</td><td>'+esc(row.q)+'</td></tr>').join(''):'<tr><td colspan="5">No EQ settings received</td></tr>')+'</tbody></table>';
+ panel.append(heading,graph);
+ if(caption)panel.appendChild(caption);
+ panel.appendChild(values);
+ overlay.append(close,panel);
+ const closeDialog=()=>{overlay.remove();document.removeEventListener('keydown',onKey);};
+ const onKey=event=>{if(event.key==='Escape')closeDialog();};
+ close.addEventListener('click',closeDialog);
+ overlay.addEventListener('click',event=>{if(event.target===overlay)closeDialog();});
+ document.addEventListener('keydown',onKey);
+ document.body.appendChild(overlay);
+ close.focus();
+}
+document.querySelector('#channels').addEventListener('keydown',event=>{
+ if(event.key!=='Enter'&&event.key!==' ')return;
+ const card=event.target.closest('.channel[data-strip-family]');
+ if(!card)return;
+ event.preventDefault();
+ openStripCard(card);
+});
+
+function routeHash(){
+ stripDetailRequestId++;
+ updateStripNavigationState();
+ const hash=location.hash.slice(1);
+ const dcaMatch=hash.match(/^dca\/(\d)$/);
+ const match=hash.match(/^strip\/(ch|auxin|fxrtn|bus)\/(\d{1,2})(?:\/(\d{1,2}))?$/);
+ if(dcaMatch){activatePanel('dca-panel');loadDcaDetail(Number(dcaMatch[1]));}
+ else if(match){activatePanel('strip-panel');loadStripDetail(match[1],Number(match[2]),match[3]?Number(match[3]):null);}
+ else activatePanel(hash||'matrix');
+}
+function activeStripEntries(channels){
+ const order={channel:0,aux:1,fx_return:2,bus:3};
+ return (channels||[]).filter(strip=>strip.active).sort((a,b)=>(order[a.stripType]??99)-(order[b.stripType]??99)||Number(a.number)-Number(b.number)).map(strip=>{
+  const family=strip.stripType==='channel'?'ch':strip.stripType==='aux'?'auxin':strip.stripType==='fx_return'?'fxrtn':'bus';
+  const prefix=family==='ch'?'CH':family==='auxin'?'AUX':family==='fxrtn'?'FX RTN':'BUS';
+  const range=strip.stereoLinked?'–'+String(strip.linkedNumber).padStart(2,'0'):'';
+  return {value:family+'/'+String(strip.number).padStart(2,'0'),family,number:Number(strip.number),label:prefix+' '+String(strip.number).padStart(2,'0')+range+' · '+(strip.name||prefix)};
+ });
+}
+let activeStripNavigation=[];
+function updateStripNavigation(channels){
+ activeStripNavigation=activeStripEntries(channels);
+ const select=document.querySelector('#strip-select');
+ if(!select)return;
+ const current=select.value;
+ select.innerHTML='<option value="">Select channel…</option>'+activeStripNavigation.map(item=>'<option value="'+item.value+'">'+esc(item.label)+'</option>').join('');
+ if(activeStripNavigation.some(item=>item.value===current))select.value=current;
+ updateStripNavigationState();
+}
+function updateStripNavigationState(){
+ const match=location.hash.slice(1).match(/^strip\/(ch|auxin|fxrtn|bus)\/(\d{1,2})/);
+ const current=match?match[1]+'/'+String(Number(match[2])).padStart(2,'0'):'';
+ const index=activeStripNavigation.findIndex(item=>item.value===current);
+ const select=document.querySelector('#strip-select'),previous=document.querySelector('#strip-previous'),next=document.querySelector('#strip-next');
+ if(!select||!previous||!next)return;
+ select.disabled=!activeStripNavigation.length;
+ select.value=index>=0?current:'';
+ previous.disabled=index<=0;
+ next.disabled=index<0||index>=activeStripNavigation.length-1;
+}
+function navigateStrip(offset){
+ const match=location.hash.slice(1).match(/^strip\/(ch|auxin|fxrtn|bus)\/(\d{1,2})/);
+ const current=match?match[1]+'/'+String(Number(match[2])).padStart(2,'0'):'';
+ const index=activeStripNavigation.findIndex(item=>item.value===current),target=activeStripNavigation[index+offset];
+ if(target)location.hash='strip/'+target.family+'/'+String(target.number).padStart(2,'0');
+}
+document.querySelector('#strip-previous').addEventListener('click',()=>navigateStrip(-1));
+document.querySelector('#strip-next').addEventListener('click',()=>navigateStrip(1));
+document.querySelector('#strip-select').addEventListener('change',event=>{
+ const target=activeStripNavigation.find(item=>item.value===event.target.value);
+ if(target)location.hash='strip/'+target.family+'/'+String(target.number).padStart(2,'0');
+});
+document.querySelectorAll('.tab').forEach(link=>link.addEventListener('click',event=>{
+ event.preventDefault();
+ activatePanel(link.dataset.panel);
+ history.replaceState(null,'','#'+link.dataset.panel);
+}));
+window.addEventListener('hashchange',routeHash);
+routeHash();
+let selectedConnectionMode="simulator";
+let currentDashboardConfig=null;
+function setConnectionMode(mode){
+ selectedConnectionMode=mode;
+ document.querySelectorAll("[data-connection-mode]").forEach(button=>button.classList.toggle("selected",button.dataset.connectionMode===mode));
+ document.querySelector("#connection-host").disabled=mode!=="hardware";
+ document.querySelector("#connection-discover").disabled=mode!=="hardware";
+}
+async function openConnectionDialog(){
+ const overlay=document.querySelector("#connection-overlay");
+ overlay.hidden=false;
+ document.querySelector("#connection-feedback").textContent="Loading current connection…";
+ try{
+  currentDashboardConfig=await fetch("/api/config",{cache:"no-store"}).then(response=>{if(!response.ok)throw new Error("Unable to load configuration");return response.json();});
+  setConnectionMode(currentDashboardConfig.mode||"simulator");
+  document.querySelector("#connection-host").value=currentDashboardConfig.m32_host||"";
+  document.querySelector("#connection-feedback").textContent="Current mode: "+(currentDashboardConfig.active_mode||currentDashboardConfig.mode);
+ }catch(error){document.querySelector("#connection-feedback").textContent=error.message;}
+}
+function closeConnectionDialog(){document.querySelector("#connection-overlay").hidden=true;}
+document.querySelector("#connection").addEventListener("click",openConnectionDialog);
+document.querySelector("#connection-close").addEventListener("click",closeConnectionDialog);
+document.querySelector("#connection-cancel").addEventListener("click",closeConnectionDialog);
+document.querySelector("#connection-overlay").addEventListener("click",event=>{if(event.target===event.currentTarget)closeConnectionDialog();});
+document.querySelectorAll("[data-connection-mode]").forEach(button=>button.addEventListener("click",()=>setConnectionMode(button.dataset.connectionMode)));
+document.querySelector("#connection-discover").addEventListener("click",async()=>{
+ const button=document.querySelector("#connection-discover"),list=document.querySelector("#connection-devices"),feedback=document.querySelector("#connection-feedback");
+ button.disabled=true;button.textContent="Searching…";list.innerHTML='<div class="connection-note">Broadcasting OSC discovery requests…</div>';feedback.textContent="";
+ try{
+  const data=await fetch("/api/discover",{cache:"no-store"}).then(response=>{if(!response.ok)throw new Error("Discovery request failed");return response.json();});
+  if(!data.devices.length){list.innerHTML='<div class="connection-note">No desks responded. Check that this computer is on the same LAN, or enter the IP address manually.</div>';return;}
+  list.innerHTML=data.devices.map(device=>'<button type="button" class="discovery-device" data-host="'+esc(device.ip)+'"><span><strong>'+esc(device.name||device.model)+'</strong><small>'+esc(device.model)+' · '+esc(device.ip)+'</small></span><small>'+esc(device.firmware?'Firmware '+device.firmware:'')+'</small></button>').join("");
+  list.querySelectorAll("[data-host]").forEach(deviceButton=>deviceButton.addEventListener("click",()=>{
+   document.querySelector("#connection-host").value=deviceButton.dataset.host;setConnectionMode("hardware");feedback.textContent="Selected "+deviceButton.dataset.host+". Press Connect to use this desk.";
+  }));
+  feedback.textContent=data.devices.length+" console(s) found.";
+ }catch(error){list.innerHTML='<div class="connection-note">Discovery failed: '+esc(error.message)+'</div>';}
+ finally{button.disabled=false;button.textContent="Find M32 desks";}
+});
+document.querySelector("#connection-apply").addEventListener("click",async()=>{
+ const button=document.querySelector("#connection-apply"),feedback=document.querySelector("#connection-feedback");
+ button.disabled=true;feedback.textContent="Saving connection…";
+ try{
+  if(!currentDashboardConfig)currentDashboardConfig=await fetch("/api/config").then(response=>response.json());
+  const payload={mode:selectedConnectionMode,m32_host:document.querySelector("#connection-host").value.trim()||currentDashboardConfig.m32_host||"192.168.1.100",m32_port:Number(currentDashboardConfig.m32_port||10023),osc_listen_port:Number(currentDashboardConfig.osc_listen_port||10024)};
+  const response=await fetch("/api/config",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const data=await response.json();if(!response.ok)throw new Error(data.detail||"Unable to save connection");
+  if(data.restart_required){
+   feedback.textContent="Restarting monitor in "+selectedConnectionMode+" mode…";
+   const restart=await fetch("/api/restart",{method:"POST"});const restartData=await restart.json();if(!restart.ok)throw new Error(restartData.detail||"Unable to restart monitor");
+   feedback.textContent=restartData.message||"Monitor restarting…";
+   setTimeout(()=>location.reload(),1800);
+  }else{
+   feedback.textContent=data.message||"Console target updated.";
+   closeConnectionDialog();await refresh();
+  }
+ }catch(error){feedback.textContent=error.message;}
+ finally{button.disabled=false;}
+});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!document.querySelector("#connection-overlay").hidden)closeConnectionDialog();});
+
+async function refresh(){try{
+ const pair=await Promise.all([fetch('/api/status').then(r=>r.json()),fetch('/api/channels').then(r=>r.json()),fetch('/api/output-matrix').then(r=>r.json()),fetch('/api/matrix-inputs').then(r=>r.json()),fetch('/api/routing-map').then(r=>r.json()),fetch('/api/meters').then(r=>r.json()),fetch('/api/diagnostics').then(r=>r.json()),fetch('/api/dcas').then(r=>r.json()),fetch('/api/dp48').then(r=>r.json())]);
+ const status=pair[0],badge=document.querySelector('#connection');badge.textContent=status.mode.toUpperCase()+' · '+status.connection;badge.style.borderColor=status.online?'#4b9b70':'#a66b55';
+ renderChannels(pair[1],pair[7]);renderDcas(pair[7]);renderMatrix(pair[2]);renderMatrixInputs(pair[3]);renderRouting(pair[4]);renderAes50(pair[4]);renderDp48(pair[8],pair[1],pair[4]);renderMeters(pair[5]);renderDiagnostics(pair[6]);if(status.mode==="simulator")renderSimulatorLogs();
+ const stripMatch=location.hash.slice(1).match(/^strip\/(ch|auxin|fxrtn|bus)\/(\d{1,2})(?:\/(\d{1,2}))?$/);
+ if(stripMatch)loadStripDetail(stripMatch[1],Number(stripMatch[2]),stripMatch[3]?Number(stripMatch[3]):null,true);
+ }catch(e){document.querySelector('#connection').textContent='API unavailable';}}
+refresh();setInterval(refresh,1500);
+</script></body></html>));
+   if(!consoleRange||!sourceRange)continue;
+   const consoleStart=Number(consoleRange[1]),sourceStart=Number(sourceRange[1]),sourceEnd=Number(sourceRange[2]);
+   if(number<sourceStart||number>sourceEnd)continue;
+   const inputNumber=consoleStart+(number-sourceStart);
+   const mixerChannel=(channelData||[]).find(channel=>channel.stripType==='channel'&&Number(channel.number)===inputNumber);
+   if(mixerChannel)matches.push(mixerChannel.name||'Name not received');
+  }
+  if(matches.length)return [...new Set(matches)].join(' / ');
+  const hasUnknownPatch=inputPatchItems.some(item=>!item.known);
+  return hasUnknownPatch?'Input patch not received':'No desk input patched from '+port+' '+String(number).padStart(2,'0');
+ };
+ const port=data.broadcast_port_known?data.broadcast_port:null;
+ document.querySelector('#dp48-summary').innerHTML='<span class="pill">'+(Number(data.known_group_names)||0)+'/12 group names received for selected port</span><span class="pill">'+(Number(data.known_channel_assignments)||0)+'/48 channel assignments received</span><span class="pill">'+(Number(data.known_link_pairs)||0)+'/24 stereo-link pairs received</span>';
+ const destinations=[['AES50-A',port==='AES50-A'],['AES50-B',port==='AES50-B']];
+ document.querySelector('#dp48-broadcast-settings').innerHTML='<div class="dp48-port-options">'+destinations.map(([name,selected])=>'<div class="dp48-port-card'+(selected?' selected':'')+'"><h4>'+name+'</h4><span class="dp48-port-status">'+(port===null?'CHECK':selected?'SELECTED':'NOT SELECTED')+'</span></div>').join('')+'</div>';
+ const flags=data.scope_flags||{};
+ const scopeItems=[['Group names',flags.group_names],['Group assignments',flags.group_assignments],['Channel levels',flags.channel_levels],['Channel pan',flags.channel_pan]];
+ document.querySelector('#dp48-broadcast-scope').innerHTML='<span class="dp48-scope-label">BROADCAST SCOPE</span>'+scopeItems.map(([label,enabled])=>'<span class="dp48-scope-item '+(enabled===null?'unknown':enabled?'included':'excluded')+'">'+esc(label)+': '+(enabled===null?'CHECK':enabled?'INCLUDED':'EXCLUDED')+'</span>').join('');
+ // The console exposes one DP48 configuration set for its selected broadcast port.
+ // Retain a separate in-memory snapshot for each port as the selection changes.
+ if(port) dp48PortSnapshots[port]=JSON.parse(JSON.stringify(data));
+ const renderPort=(name,targetId,stateId)=>{
+  const snapshot=dp48PortSnapshots[name],selected=port===name;
+  document.querySelector('#'+stateId).textContent=!snapshot?'Not yet received':selected?'Live · selected':'Last received · cached';
+  if(!snapshot){document.querySelector('#'+targetId).innerHTML='<div class="empty">No DP48 configuration received for this port yet.</div>';return;}
+  const html=(snapshot.groups||[]).map(group=>{
+   const groupName=group.name_known?(group.name||'—'):'CHECK · not received';
+   const assigned=[...(group.channels||[])].sort((a,b)=>a-b);
+   const rendered=new Set();
+   const channelCards=assigned.map(number=>{
+    if(rendered.has(number))return '';
+    const pair=snapshot.linked_pairs?.find(item=>item.known&&item.linked&&(item.first_channel===number||item.second_channel===number));
+    if(pair){
+     const first=Number(pair.first_channel),second=Number(pair.second_channel);
+     rendered.add(first);rendered.add(second);
+     const mixerName=mixerNameForDp48Channel(first,name);
+     return '<div class="dp48-channel-chip linked" title="Stereo-linked mixer channels '+String(first).padStart(2,'0')+' and '+String(second).padStart(2,'0')+'"><strong>'+String(first).padStart(2,'0')+' / '+String(second).padStart(2,'0')+' · LINKED</strong><span>'+esc(mixerName)+'</span></div>';
+    }
+    rendered.add(number);
+    const mixerName=mixerNameForDp48Channel(number,name);
     return '<div class="dp48-channel-chip"><strong>'+String(number).padStart(2,'0')+'</strong><span>'+esc(mixerName)+'</span></div>';
    }).join('');
    const assignmentText=group.assignments_known?(channelCards||'<div class="dp48-no-channels">No channels assigned</div>'):'<div class="dp48-no-channels unknown-cell">CHECK · assignments incomplete</div>';
