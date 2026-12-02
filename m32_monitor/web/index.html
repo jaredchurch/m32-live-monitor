@@ -581,23 +581,46 @@ loadSimulatorControls();
 const dp48PortSnapshots={ "AES50-A":null, "AES50-B":null };
 function renderDp48(data,channelData,routingData){
  const inputPatchItems=(routingData?.sections||[]).find(section=>section.name==='Input patch')?.items||[];
- const mixerNameForDp48Channel=(number,port)=>{
-  const matches=[];
-  for(const item of inputPatchItems){
-   if(!item.known)continue;
-   const bank=String(item.address||'').split('/').pop();
-   const consoleRange=bank.match(/^(\d+)-(\d+)$/);
-   const sourceRange=String(item.display||'').match(/^AES50-([AB])\s+(\d+)-(\d+)$/);
-   if(!consoleRange||!sourceRange||sourceRange[1]!==port.slice(-1))continue;
-   const consoleStart=Number(consoleRange[1]),sourceStart=Number(sourceRange[2]),sourceEnd=Number(sourceRange[3]);
-   if(number<sourceStart||number>sourceEnd)continue;
-   const inputNumber=consoleStart+(number-sourceStart);
-   const mixerChannel=(channelData||[]).find(channel=>channel.stripType==='channel'&&Number(channel.number)===inputNumber);
-   if(mixerChannel)matches.push(mixerChannel.name||'Name not received');
+ const inputPatchByAddress=new Map(inputPatchItems.map(item=>[item.address,item]));
+ const userInputSources=new Map((routingData?.special||[])
+  .filter(item=>/^\\/config\\/userrout\\/in\\/\\d{2}$/.test(item.address||''))
+  .map(item=>[item.address,Number(item.value)]));
+ const aes50SourceForConsoleInput=inputNumber=>{
+  const bankStart=Math.floor((inputNumber-1)/8)*8+1;
+  const bankEnd=bankStart+7;
+  const item=inputPatchByAddress.get('/config/routing/IN/'+bankStart+'-'+bankEnd);
+  if(!item?.known)return {known:false};
+  const selection=Number(item.value);
+  if(selection>=20&&selection<=23){
+   const userSlotStart=(selection-20)*8+1;
+   const userSlot=userSlotStart+((inputNumber-1)%8);
+   const address='/config/userrout/in/'+String(userSlot).padStart(2,'0');
+   if(!userInputSources.has(address))return {known:false};
+   const source=userInputSources.get(address);
+   if(source>=33&&source<=80)return {known:true,port:'AES50-A',number:source-32};
+   if(source>=81&&source<=128)return {known:true,port:'AES50-B',number:source-80};
+   return {known:true,port:null,number:null};
   }
-  if(matches.length)return [...new Set(matches)].join(' / ');
-  const hasUnknownPatch=inputPatchItems.some(item=>!item.known);
-  return hasUnknownPatch?'Input patch not received':'No desk input patched from '+port+' '+String(number).padStart(2,'0');
+  if(selection>=4&&selection<=9)return {known:true,port:'AES50-A',number:(selection-4)*8+1+((inputNumber-1)%8)};
+  if(selection>=10&&selection<=15)return {known:true,port:'AES50-B',number:(selection-10)*8+1+((inputNumber-1)%8)};
+  return {known:true,port:null,number:null};
+ };
+ const mixerNameForDp48Channel=(number,port)=>{
+  const inputNumbers=[];
+  for(let inputNumber=1;inputNumber<=32;inputNumber++){
+   const source=aes50SourceForConsoleInput(inputNumber);
+   if(source.known&&source.port===port&&source.number===number)inputNumbers.push(inputNumber);
+  }
+  if(!inputNumbers.length){
+   const hasUnknown=inputPatchItems.some(item=>!item.known)||
+    (inputPatchItems.some(item=>Number(item.value)>=20&&Number(item.value)<=23)&&userInputSources.size<32);
+   return hasUnknown?'Input patch not fully received':'No desk input patched from '+port+' '+String(number).padStart(2,'0');
+  }
+  const sourceIds=new Set(inputNumbers.map(inputNumber=>inputNumber+23));
+  const mixerChannels=(channelData||[]).filter(channel=>
+   channel.stripType==='channel'&&sourceIds.has(Number(channel.source)));
+  if(mixerChannels.length)return [...new Set(mixerChannels.map(channel=>channel.name||'Name not received'))].join(' / ');
+  return 'No desk channel assigned to input '+inputNumbers.map(n=>String(n).padStart(2,'0')).join(', ');
  };
  const port=data.broadcast_port_known?data.broadcast_port:null;
  document.querySelector('#dp48-summary').innerHTML='<span class="pill">'+(Number(data.known_group_names)||0)+'/12 group names received for selected port</span><span class="pill">'+(Number(data.known_channel_assignments)||0)+'/48 channel assignments received</span><span class="pill">'+(Number(data.known_link_pairs)||0)+'/24 stereo-link pairs received</span>';
