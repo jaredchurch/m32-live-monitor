@@ -109,7 +109,7 @@ td.osc-unhandled{color:#ffb2b2;background:#48282c}td.osc-system{color:#f4d28b;ba
 .bus-pairs-grid .send-number{font-size:8px;letter-spacing:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bus-pairs-grid .strip-gauge-label{font-size:8px;line-height:1.1;gap:2px}
 .bus-pairs-grid .strip-gauge-label strong{font-size:8px}
-.bus-pairs-grid .send-level-track{height:4px;margin:0 0 2px}
+.bus-pairs-grid .send-level-track{width:12px;height:46px;align-self:center;display:flex;align-items:flex-end;overflow:hidden;margin:1px auto 3px;border-radius:99px;background:#303b48}.bus-pairs-grid .send-level-track span{display:block;width:100%;height:0;background:#78b7e0;border-radius:99px}
 .bus-pairs-grid .send-bus-column .detail-values{grid-template-columns:minmax(0,1fr) auto;gap:2px 3px;margin:2px 0 0;padding-top:3px;font-size:8px}
 .bus-pairs-grid .detail-values .key,.bus-pairs-grid .detail-values .value{font-size:8px;line-height:1.15;overflow-wrap:anywhere}
 .bus-pairs-grid .send-bus-column .strip-visual-foot{margin:0;padding-top:2px;font-size:7px;line-height:1}
@@ -900,7 +900,7 @@ function sendPairVisual(groupA,groupB,pair,pairLabel,busNames={}){
   const known=Object.values(v).every(item=>item.known!==false);
   const busName=busNames[n]||('Bus '+String(n).padStart(2,'0'));
   const rows=group.values.filter(item=>!['on','level','pan','type','panFollow'].includes(item.name)).map(item=>{const label=stripFieldNames[item.name]||item.name.replace(/([A-Z])/g,' $1').replace(/^./,x=>x.toUpperCase());const value=item.display===null||item.display===undefined?formatStripValue(item.value):formatStripValue(item.display);return '<div class="key">'+esc(label)+'</div><div class="value '+(!item.known?'unknown':'')+'">'+esc(value)+(item.known?'':' · CHECK')+'</div>';}).join('');
-  return '<div class="send-bus-column"><div class="send-state-row"><span class="send-number">'+esc(busName)+'</span><strong class="'+(enabled?'state-ok':'state-muted')+'">'+(enabled?'ON':'OFF')+'</strong></div><div class="level-track send-level-track" title="Send level"><span style="width:'+(level*100).toFixed(1)+'%"></span></div><div class="detail-values">'+rows+'</div><div class="strip-visual-foot"><strong class="'+(known?'state-ok':'state-warn')+'">'+(known?'LIVE':'CHECK')+'</strong></div></div>';
+  return '<div class="send-bus-column"><div class="send-state-row"><span class="send-number">'+esc(busName)+'</span><strong class="'+(enabled?'state-ok':'state-muted')+'">'+(enabled?'ON':'OFF')+'</strong></div><div class="level-track send-level-track" role="img" aria-label="Send level '+levelLabel+'" title="Send level: '+esc(levelLabel)+'"><span style="height:'+(level*100).toFixed(1)+'%"></span></div><div class="detail-values">'+rows+'</div><div class="strip-visual-foot"><strong class="'+(known?'state-ok':'state-warn')+'">'+(known?'LIVE':'CHECK')+'</strong></div></div>';
  }).join('');
  return '<div class="strip-visual send-pair-visual">'+shared+'<div class="send-pair-columns">'+columns+'</div></div>';
 }
