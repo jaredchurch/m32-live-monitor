@@ -582,9 +582,9 @@ const dp48PortSnapshots={ "AES50-A":null, "AES50-B":null };
 function renderDp48(data,channelData,routingData){
  const inputPatchItems=(routingData?.sections||[]).find(section=>section.name==='Input patch')?.items||[];
  const inputPatchByAddress=new Map(inputPatchItems.map(item=>[item.address,item]));
- const userInputSources=new Map((routingData?.special||[])
-  .filter(item=>{const address=String(item.address||''),slot=address.slice(-2);return address.startsWith('/config/userrout/in/')&&slot.length===2&&Number(slot)>=1&&Number(slot)<=32&&String(Number(slot)).padStart(2,'0')===slot;})
-  .map(item=>[item.address,Number(item.value)]));
+ const userInputSources=new Map((routingData?.user_inputs||[])
+  .filter(item=>item.known)
+  .map(item=>[Number(item.slot),Number(item.value)]));
  const aes50SourceForConsoleInput=inputNumber=>{
   const bankStart=Math.floor((inputNumber-1)/8)*8+1;
   const bankEnd=bankStart+7;
@@ -594,9 +594,8 @@ function renderDp48(data,channelData,routingData){
   if(selection>=20&&selection<=23){
    const userSlotStart=(selection-20)*8+1;
    const userSlot=userSlotStart+((inputNumber-1)%8);
-   const address='/config/userrout/in/'+String(userSlot).padStart(2,'0');
-   if(!userInputSources.has(address))return {known:false};
-   const source=userInputSources.get(address);
+   if(!userInputSources.has(userSlot))return {known:false};
+   const source=userInputSources.get(userSlot);
    if(source>=33&&source<=80)return {known:true,port:'AES50-A',number:source-32};
    if(source>=81&&source<=128)return {known:true,port:'AES50-B',number:source-80};
    return {known:true,port:null,number:null};
@@ -613,7 +612,7 @@ function renderDp48(data,channelData,routingData){
   }
   if(!inputNumbers.length){
    const hasUnknown=inputPatchItems.some(item=>!item.known)||
-    (inputPatchItems.some(item=>Number(item.value)>=20&&Number(item.value)<=23)&&userInputSources.size<32);
+    (inputPatchItems.some(item=>item.known&&Number(item.value)>=20&&Number(item.value)<=23)&&userInputSources.size<32);
    return hasUnknown?'Input patch not fully received':'No desk input patched from '+port+' '+String(number).padStart(2,'0');
   }
   const sourceIds=new Set(inputNumbers.map(inputNumber=>inputNumber+23));
