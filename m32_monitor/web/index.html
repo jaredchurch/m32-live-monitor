@@ -2230,7 +2230,7 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!document.q
 async function refresh(){try{
  const pair=await Promise.all([fetch('/api/status').then(r=>r.json()),fetch('/api/channels').then(r=>r.json()),fetch('/api/output-matrix').then(r=>r.json()),fetch('/api/matrix-inputs').then(r=>r.json()),fetch('/api/routing-map').then(r=>r.json()),fetch('/api/meters').then(r=>r.json()),fetch('/api/diagnostics').then(r=>r.json()),fetch('/api/dcas').then(r=>r.json()),fetch('/api/dp48').then(r=>r.json())]);
  const status=pair[0],badge=document.querySelector('#connection');badge.textContent=status.mode.toUpperCase()+' · '+status.connection;badge.style.borderColor=status.online?'#4b9b70':'#a66b55';
- renderChannels(pair[1],pair[7]);renderDcas(pair[7]);renderMatrix(pair[2]);renderMatrixInputs(pair[3]);renderRouting(pair[4]);renderAes50(pair[4]);renderDp48(pair[8],pair[1]);renderMeters(pair[5]);renderDiagnostics(pair[6]);if(status.mode==="simulator")renderSimulatorLogs();
+ renderChannels(pair[1],pair[7]);renderDcas(pair[7]);renderMatrix(pair[2]);renderMatrixInputs(pair[3]);renderRouting(pair[4]);renderAes50(pair[4]);renderDp48(pair[8],pair[1],pair[4]);renderMeters(pair[5]);renderDiagnostics(pair[6]);if(status.mode==="simulator")renderSimulatorLogs();
  const stripMatch=location.hash.slice(1).match(/^strip\/(ch|auxin|fxrtn|bus)\/(\d{1,2})(?:\/(\d{1,2}))?$/);
  if(stripMatch)loadStripDetail(stripMatch[1],Number(stripMatch[2]),stripMatch[3]?Number(stripMatch[3]):null,true);
  }catch(e){document.querySelector('#connection').textContent='API unavailable';}}
