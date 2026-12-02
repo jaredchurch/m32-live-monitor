@@ -1351,6 +1351,63 @@ class ConsoleState:
             result.append(item)
         return result
 
+    def dp48_snapshot(self):
+        """Return DP48 group names, channel positions and broadcast settings."""
+        def known(address):
+            return self.mode == "simulator" or address in self.received
+
+        groups = []
+        for group_number in range(1, 13):
+            name_address = "/config/dp48/grpname/%02d" % group_number
+            name_known = known(name_address)
+            channels = []
+            for channel_number in range(1, 49):
+                address = "/config/dp48/assign/%02d" % channel_number
+                if known(address) and self.dp48_config["assign"][channel_number] == group_number:
+                    channels.append(channel_number)
+            assignment_known = all(known("/config/dp48/assign/%02d" % number)
+                                   for number in range(1, 49))
+            groups.append({
+                "number": group_number,
+                "name": self.dp48_config["grpname"][group_number] if name_known else None,
+                "name_known": name_known,
+                "channels": channels,
+                "assignments_known": assignment_known,
+            })
+
+        linked_pairs = []
+        for pair_number in range(1, 25):
+            address = "/config/dp48/link/%02d" % pair_number
+            linked_pairs.append({
+                "first_channel": pair_number * 2 - 1,
+                "second_channel": pair_number * 2,
+                "linked": bool(self.dp48_config["link"][pair_number]) if known(address) else None,
+                "known": known(address),
+            })
+
+        scope_address = "/config/dp48/scope"
+        port_address = "/config/dp48/aesAB"
+        scope = self.dp48_config["scope"] if known(scope_address) else None
+        port = self.dp48_config["aesAB"] if known(port_address) else None
+        return {
+            "groups": groups,
+            "linked_pairs": linked_pairs,
+            "scope": scope,
+            "scope_known": known(scope_address),
+            "scope_flags": {
+                "group_names": bool(scope & 1) if scope is not None else None,
+                "group_assignments": bool(scope & 2) if scope is not None else None,
+                "channel_levels": bool(scope & 4) if scope is not None else None,
+                "channel_pan": bool(scope & 8) if scope is not None else None,
+            },
+            "broadcast_port": ("AES50-A" if port == 0 else "AES50-B") if port is not None else None,
+            "broadcast_port_known": known(port_address),
+            "known_group_names": sum(1 for group in groups if group["name_known"]),
+            "known_channel_assignments": sum(1 for number in range(1, 49)
+                                             if known("/config/dp48/assign/%02d" % number)),
+            "known_link_pairs": sum(1 for pair in linked_pairs if pair["known"]),
+        }
+
     def _known(self, address):
         return self.mode == "simulator" or address in self.received
 
