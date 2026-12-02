@@ -173,6 +173,17 @@ td.osc-unhandled{color:#ffb2b2;background:#48282c}td.osc-system{color:#f4d28b;ba
 </section>
 
 <section id="aes50-panel" class="panel">
+<section class="detail-section" style="margin-bottom:16px"><h2>DP48 personal-monitor settings</h2>
+<h3 style="margin-top:24px">DP48 personal-monitor groups</h3>
+<div class="muted">These are the 12 group names and AES50 input-channel assignments configured in the M32 for DP48 broadcast. Linked channel pairs are identified where the console reports them.</div>
+<div id="dp48-summary" class="summary"></div>
+<div class="dp48-broadcast-summary">
+ <section class="detail-section"><h3>Broadcast settings</h3><div id="dp48-broadcast-settings" class="summary"></div></section>
+ <section class="detail-section"><h3>Broadcast scope</h3><div id="dp48-broadcast-scope" class="summary"></div></section>
+</div>
+<div id="dp48-groups" class="dp48-group-grid"></div>
+<div class="muted" style="margin-top:12px">This is the configuration held by the M32, not confirmation that a DP48 is connected or has successfully received the broadcast. No broadcast or configuration commands are sent by this monitor.</div>
+</section>
 <h2>AES50 configuration</h2>
 <div class="muted">Read-only view of the console's AES50-A and AES50-B patch assignments. Output banks show what the desk sends to each port; input banks show which source banks feed the 32 input channels and Aux inputs. CHECK means the corresponding OSC parameter has not been received.</div>
 <div id="aes50-summary" class="summary"></div>
@@ -183,15 +194,7 @@ td.osc-unhandled{color:#ffb2b2;background:#48282c}td.osc-system{color:#f4d28b;ba
 <h3 style="margin-top:24px">Console input source selection</h3>
 <div class="muted">These assignments determine which physical/local, AES50, Card or USB source banks feed the M32 input channels and Aux inputs. They are not a report of which stageboxes are physically connected.</div>
 <div id="aes50-inputs" class="matrix-wrap"></div>
-<h3 style="margin-top:24px">DP48 personal-monitor groups</h3>
-<div class="muted">These are the 12 group names and AES50 input-channel assignments configured in the M32 for DP48 broadcast. Linked channel pairs are identified where the console reports them.</div>
-<div id="dp48-summary" class="summary"></div>
-<div class="dp48-broadcast-summary">
- <section class="detail-section"><h3>Broadcast settings</h3><div id="dp48-broadcast-settings" class="summary"></div></section>
- <section class="detail-section"><h3>Broadcast scope</h3><div id="dp48-broadcast-scope" class="summary"></div></section>
-</div>
-<div id="dp48-groups" class="dp48-group-grid"></div>
-<div class="muted" style="margin-top:12px">This is the configuration held by the M32, not confirmation that a DP48 is connected or has successfully received the broadcast. No broadcast or configuration commands are sent by this monitor.</div>
+
 
 </section>
 
