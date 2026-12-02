@@ -480,7 +480,19 @@ def dp48_configuration():
 @app.get("/api/routing-map")
 def routing_map():
     """Return patchbay, FX and monitor routing assignments with freshness markers."""
-    return state.routing.snapshot()
+    snapshot = state.routing.snapshot()
+    # User In assignments are held in ConsoleState rather than RoutingState:
+    # ConsoleState validates and retains /config/userrout/in/01...32 directly.
+    snapshot["user_inputs"] = [
+        {
+            "slot": slot,
+            "address": "/config/userrout/in/%02d" % slot,
+            "known": "/config/userrout/in/%02d" % slot in state.received,
+            "value": state.user_rout_in[slot],
+        }
+        for slot in range(1, 33)
+    ]
+    return snapshot
 
 
 @app.post("/api/hardware/host")
