@@ -34,6 +34,8 @@ def test_channel_mute_and_mute_group_are_upstream_of_all_outputs():
 
 def test_dca_mute_obeys_console_dca_mute_preference():
     state = ConsoleState()
+    # Exercise the unknown-preference path explicitly; simulator defaults to enabled.
+    state.dca_mutes_enabled = None
     state.update("/ch/01/grp/dca", 1)
     state.update("/dca/1/on", 0)
     state.update("/ch/01/mix/01/level", 0.6)
