@@ -86,7 +86,8 @@ def test_home_page_loads(client):
     assert "filterVisual(filterGroup,values.keysrc)" in response.text
     assert ".processing-section{grid-column:1/-1}" in response.text
     assert '.detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}' in response.text
-    assert '.bus-pairs-grid{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}' in response.text
+    assert '.bus-pairs-grid{grid-column:1/-1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:7px}' in response.text
+    assert '@media(max-width:1400px){.bus-pairs-grid{grid-template-columns:repeat(4,minmax(0,1fr))}' in response.text
     assert '.routing-cards-row{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}' in response.text
     # Delay, FX Insert and Main Mix visuals now live in the strip header, not lower routing cards.
     assert "const delayPreview=delayGroup?'<div class=\"detail-delay-preview\">'+delayVisual(delayGroup)+'</div>':''" in response.text
