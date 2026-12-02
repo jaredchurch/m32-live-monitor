@@ -107,6 +107,11 @@ class HardwareMonitor:
                             addresses.extend((prefix + "/iQ/group", prefix + "/iQ/speaker", prefix + "/iQ/eq"))
                 for number in range(1, 9):
                     addresses.extend(("/fx/%d/type" % number, "/fx/%d/source" % number, "/fx/%d/par" % number))
+                # DP48 group names, channel assignments, stereo links and broadcast settings.
+                addresses.extend(("/config/dp48/scope", "/config/dp48/aesAB"))
+                addresses.extend("/config/dp48/grpname/%02d" % number for number in range(1, 13))
+                addresses.extend("/config/dp48/assign/%02d" % number for number in range(1, 49))
+                addresses.extend("/config/dp48/link/%02d" % number for number in range(1, 25))
                 addresses.extend(("/config/solo/level", "/config/solo/source", "/config/solo/sourcetrim",
                                   "/config/solo/chmode", "/config/solo/busmode", "/config/solo/dcamode",
                                   "/config/solo/exclusive", "/config/solo/followsel", "/config/solo/followsolo",
