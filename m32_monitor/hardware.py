@@ -31,6 +31,12 @@ class HardwareMonitor:
         self.state.dca_mutes_enabled = None
         self.state.hard_mutes_enabled = None
         self.state.received.clear()
+        self.state.dp48_config = {
+            "scope": 0, "broadcast": 0, "aesAB": 0,
+            "link": {n: 0 for n in range(1, 25)},
+            "assign": {n: 0 for n in range(1, 49)},
+            "grpname": {n: "" for n in range(1, 13)},
+        }
         self.state.routing.values.clear()
         self.state.meters.clear()
         self.state.last_seen = None
