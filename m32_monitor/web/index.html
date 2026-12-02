@@ -132,7 +132,7 @@ td.osc-unhandled{color:#ffb2b2;background:#48282c}td.osc-system{color:#f4d28b;ba
 .bus-pairs-grid .send-level-track::before{display:none}
 .bus-pairs-grid .send-level-track .bus-unity-marker{position:absolute;z-index:10;left:-3px;right:-3px;top:34%;height:5px;display:block;background:#f4d28b;border:1px solid #111;border-radius:2px;box-shadow:0 0 4px #f4d28b;pointer-events:none}
 .bus-pairs-grid .send-level-track::after,.bus-vertical-track::after{content:"0";display:block;position:absolute;z-index:11;left:calc(100% + 4px);right:auto;top:34%;bottom:auto;transform:translateY(-50%);width:10px;padding:0;background:#f4d28b;color:#111;border:1px solid #111;border-radius:2px;text-align:center;font-size:9px;font-weight:900;line-height:11px;box-shadow:0 0 3px #111;pointer-events:none}
-.aes50-port-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;min-width:0}.aes50-port-grid>.detail-section{min-width:0}.aes50-port-grid .matrix-wrap{min-width:0;overflow-x:auto}\n.dp48-broadcast-summary{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}.dp48-broadcast-summary>.detail-section{min-width:0}.dp48-port-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.dp48-port-card{padding:12px;border:1px solid #46515e;border-radius:8px;background:#141b23;min-width:0}.dp48-port-card.selected{border-color:#397b59;background:#173b2a;box-shadow:inset 0 0 0 1px #286543}.dp48-port-card h4{margin:0 0 6px;font-size:15px}.dp48-port-card p{margin:0;color:#9ca8b6;font-size:12px}.dp48-port-status{display:inline-block;margin-top:9px;padding:4px 8px;border:1px solid #46515e;border-radius:5px;font-size:11px;font-weight:800}.dp48-port-card.selected .dp48-port-status{border-color:#397b59;color:#9ce0b4}.dp48-groups-scroll{width:100%;overflow-x:auto;padding:2px 0 8px;margin-top:12px}.dp48-group-grid{display:grid;grid-template-columns:repeat(12,minmax(140px,1fr));gap:8px;width:max-content;min-width:100%}.dp48-group-card{min-width:0;padding:10px}.dp48-group-heading{display:flex;flex-direction:column;gap:3px;align-items:flex-start;margin-bottom:9px}.dp48-group-heading strong{white-space:nowrap}.dp48-group-heading span{overflow-wrap:anywhere;text-align:left;font-size:12px}.dp48-channel-list{display:flex;flex-wrap:wrap;gap:4px}.dp48-channel-chip{font-size:11px;padding:3px 5px;border:1px solid #46515e;border-radius:5px;background:#202832;color:#dce7f0}@media(max-width:480px){.dp48-port-options{grid-template-columns:1fr}}\n</style></head><body>
+.aes50-port-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;min-width:0}.aes50-port-grid>.detail-section{min-width:0}.aes50-port-grid .matrix-wrap{min-width:0;overflow-x:auto}\n.dp48-broadcast-summary{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}.dp48-broadcast-summary>.detail-section{min-width:0}.dp48-port-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.dp48-port-card{padding:12px;border:1px solid #46515e;border-radius:8px;background:#141b23;min-width:0}.dp48-port-card.selected{border-color:#397b59;background:#173b2a;box-shadow:inset 0 0 0 1px #286543}.dp48-port-card h4{margin:0 0 6px;font-size:15px}.dp48-port-card p{margin:0;color:#9ca8b6;font-size:12px}.dp48-port-status{display:inline-block;margin-top:9px;padding:4px 8px;border:1px solid #46515e;border-radius:5px;font-size:11px;font-weight:800}.dp48-port-card.selected .dp48-port-status{border-color:#397b59;color:#9ce0b4}.dp48-port-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px;align-items:start}.dp48-group-port{min-width:0;padding:12px}.dp48-group-port-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}.dp48-group-port-head h4{margin:0}.dp48-cache-state{font-size:11px;color:#9ca8b6}.dp48-group-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.dp48-group-card{min-width:0;padding:8px}.dp48-group-heading{display:flex;flex-direction:column;gap:3px;align-items:flex-start;margin-bottom:8px}.dp48-group-heading strong{white-space:nowrap}.dp48-group-heading span{overflow-wrap:anywhere;text-align:left;font-size:12px}.dp48-channel-list{display:flex;flex-wrap:wrap;gap:4px}.dp48-channel-chip{font-size:11px;padding:3px 5px;border:1px solid #46515e;border-radius:5px;background:#202832;color:#dce7f0}@media(max-width:760px){.dp48-port-groups{grid-template-columns:1fr}.dp48-group-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:480px){.dp48-port-options{grid-template-columns:1fr}.dp48-group-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}\n</style></head><body>
 <header><div class="header-main"><h1>M32 Simulation</h1><nav class="tabs"><a class="tab" href="#matrix" data-panel="matrix">Output mute matrix</a><a class="tab" href="#channels-panel" data-panel="channels-panel">Channel strips</a><a class="tab" href="#routing-panel" data-panel="routing-panel">Routing map</a><a class="tab" href="#aes50-panel" data-panel="aes50-panel">AES50</a><a class="tab" href="#diagnostics-panel" data-panel="diagnostics-panel">Diagnostics</a><a class="tab" href="#simulator-panel" data-panel="simulator-panel">Simulator / OSC log</a><a class="tab" href="#catalogue-panel" data-panel="catalogue-panel">OSC catalogue</a></nav></div><div class="header-actions"><button id="connection" type="button" aria-haspopup="dialog" aria-controls="connection-overlay">Connecting…</button><div class="strip-navigation" aria-label="Channel navigation"><button id="strip-previous" type="button" aria-label="Previous active channel" title="Previous active channel" disabled>‹</button><select id="strip-select" aria-label="Select active channel" disabled><option value="">Select channel…</option></select><button id="strip-next" type="button" aria-label="Next active channel" title="Next active channel" disabled>›</button></div></div></header>
 <div id="connection-overlay" class="connection-overlay" hidden>
  <section class="connection-dialog" role="dialog" aria-modal="true" aria-labelledby="connection-dialog-title">
@@ -175,13 +175,16 @@ td.osc-unhandled{color:#ffb2b2;background:#48282c}td.osc-system{color:#f4d28b;ba
 <section id="aes50-panel" class="panel">
 <section class="detail-section" style="margin-bottom:16px"><h2>DP48 personal-monitor settings</h2>
 <h3 style="margin-top:24px">DP48 personal-monitor groups</h3>
-<div class="muted">These are the 12 group names and AES50 input-channel assignments configured in the M32 for DP48 broadcast. Linked channel pairs are identified where the console reports them.</div>
+<div class="muted">These are the 12 group names and AES50 input-channel assignments configured in the M32 for DP48 broadcast. Linked channel pairs are identified where the console reports them. <span title="The M32 reports one DP48 group configuration at a time for the currently selected broadcast destination. The monitor saves the last received snapshot separately for AES50-A and AES50-B in browser memory. When you change the desk's selection, the newly selected port is refreshed and the other port keeps its previous values. Saved values are lost when the monitor page is restarted or reloaded." aria-label="DP48 snapshot behaviour" style="cursor:help;text-decoration:underline dotted">ⓘ How this works</span></div>
 <div id="dp48-summary" class="summary"></div>
 <div class="dp48-broadcast-summary">
  <section class="detail-section"><h3>Broadcast destination</h3><div id="dp48-broadcast-settings"></div></section>
  <section class="detail-section"><h3>Broadcast scope</h3><div id="dp48-broadcast-scope" class="summary"></div></section>
 </div>
-<div class="dp48-groups-scroll"><div id="dp48-groups" class="dp48-group-grid"></div></div>
+<div class="dp48-port-groups">
+ <section class="detail-section dp48-group-port"><div class="dp48-group-port-head"><h4>AES50-A · DP48 groups</h4><span id="dp48-a-cache-state" class="dp48-cache-state">Not yet received</span></div><div id="dp48-a-groups" class="dp48-group-grid"></div></section>
+ <section class="detail-section dp48-group-port"><div class="dp48-group-port-head"><h4>AES50-B · DP48 groups</h4><span id="dp48-b-cache-state" class="dp48-cache-state">Not yet received</span></div><div id="dp48-b-groups" class="dp48-group-grid"></div></section>
+</div>
 <div class="muted" style="margin-top:12px">This is the configuration held by the M32, not confirmation that a DP48 is connected or has successfully received the broadcast. No broadcast or configuration commands are sent by this monitor.</div>
 </section>
 <h2>AES50 configuration</h2>
@@ -570,36 +573,36 @@ document.querySelector('#sim-capture-exceptions-only').addEventListener('change'
 });
 loadSimulatorControls();
 
+const dp48PortSnapshots={ "AES50-A":null, "AES50-B":null };
 function renderDp48(data){
- const groups=data.groups||[];
- const receivedNames=Number(data.known_group_names)||0;
- const receivedAssignments=Number(data.known_channel_assignments)||0;
- const receivedLinks=Number(data.known_link_pairs)||0;
- document.querySelector('#dp48-summary').innerHTML='<span class="pill">'+receivedNames+'/12 group names received</span><span class="pill">'+receivedAssignments+'/48 channel assignments received</span><span class="pill">'+receivedLinks+'/24 stereo-link pairs received</span>';
  const port=data.broadcast_port_known?data.broadcast_port:null;
+ document.querySelector('#dp48-summary').innerHTML='<span class="pill">'+(Number(data.known_group_names)||0)+'/12 group names received for selected port</span><span class="pill">'+(Number(data.known_channel_assignments)||0)+'/48 channel assignments received</span><span class="pill">'+(Number(data.known_link_pairs)||0)+'/24 stereo-link pairs received</span>';
  const destinations=[['AES50-A',port==='AES50-A'],['AES50-B',port==='AES50-B']];
  document.querySelector('#dp48-broadcast-settings').innerHTML='<div class="dp48-port-options">'+destinations.map(([name,selected])=>'<div class="dp48-port-card'+(selected?' selected':'')+'"><h4>'+name+'</h4><p>DP48 broadcast destination</p><span class="dp48-port-status">'+(port===null?'CHECK · not received':selected?'SELECTED':'NOT SELECTED')+'</span></div>').join('')+'</div>';
  const flags=data.scope_flags||{};
- const scopeItems=[
-  ['Group names',flags.group_names],
-  ['Group assignments',flags.group_assignments],
-  ['Channel levels',flags.channel_levels],
-  ['Channel pan',flags.channel_pan]
- ];
+ const scopeItems=[['Group names',flags.group_names],['Group assignments',flags.group_assignments],['Channel levels',flags.channel_levels],['Channel pan',flags.channel_pan]];
  document.querySelector('#dp48-broadcast-scope').innerHTML=scopeItems.map(([label,enabled])=>'<span class="pill">'+esc(label)+': '+(enabled===null?'CHECK':enabled?'INCLUDED':'NOT INCLUDED')+'</span>').join('');
- const html=groups.map(group=>{
-  const name=group.name_known?(group.name||'—'):'CHECK · not received';
-  const channels=(group.channels||[]).map(number=>{
-   const pair=data.linked_pairs?.find(item=>item.first_channel===number||item.second_channel===number);
-   const stereo=pair&&pair.known&&pair.linked;
-   return '<span class="dp48-channel-chip">'+String(number).padStart(2,'0')+(stereo?' · LINKED':'')+'</span>';
+ // The console exposes one DP48 configuration set for its selected broadcast port.
+ // Retain a separate in-memory snapshot for each port as the selection changes.
+ if(port) dp48PortSnapshots[port]=JSON.parse(JSON.stringify(data));
+ const renderPort=(name,targetId,stateId)=>{
+  const snapshot=dp48PortSnapshots[name],selected=port===name;
+  document.querySelector('#'+stateId).textContent=!snapshot?'Not yet received':selected?'Live · selected':'Last received · cached';
+  if(!snapshot){document.querySelector('#'+targetId).innerHTML='<div class="empty">No DP48 configuration received for this port yet.</div>';return;}
+  const html=(snapshot.groups||[]).map(group=>{
+   const groupName=group.name_known?(group.name||'—'):'CHECK · not received';
+   const channels=(group.channels||[]).map(number=>{
+    const pair=snapshot.linked_pairs?.find(item=>item.first_channel===number||item.second_channel===number);
+    return '<span class="dp48-channel-chip">'+String(number).padStart(2,'0')+(pair&&pair.known&&pair.linked?' · LINKED':'')+'</span>';
+   }).join('');
+   const assignmentText=group.assignments_known?(channels||'<span class="muted">No channels assigned</span>'):'<span class="unknown-cell">CHECK · assignments incomplete</span>';
+   return '<article class="detail-section dp48-group-card"><div class="dp48-group-heading"><strong>GROUP '+String(group.number).padStart(2,'0')+'</strong><span>'+esc(groupName)+'</span></div><div class="dp48-channel-list">'+assignmentText+'</div></article>';
   }).join('');
-  const assignmentText=group.assignments_known?(channels||'<span class="muted">No channels assigned</span>'):'<span class="unknown-cell">CHECK · assignments incomplete</span>';
-  return '<article class="detail-section dp48-group-card"><div class="dp48-group-heading"><strong>GROUP '+String(group.number).padStart(2,'0')+'</strong><span>'+esc(name)+'</span></div><div class="dp48-channel-list">'+assignmentText+'</div></article>';
- }).join('');
- document.querySelector('#dp48-groups').innerHTML=html||'<div class="empty">No DP48 group data received.</div>';
+  document.querySelector('#'+targetId).innerHTML=html||'<div class="empty">No DP48 group data received.</div>';
+ };
+ renderPort('AES50-A','dp48-a-groups','dp48-a-cache-state');
+ renderPort('AES50-B','dp48-b-groups','dp48-b-cache-state');
 }
-
 function renderAes50(data){
  const sections=data.sections||[];
  const find=(name)=>sections.find(section=>section.name===name)?.items||[];
