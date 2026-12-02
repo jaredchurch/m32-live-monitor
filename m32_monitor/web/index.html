@@ -4,7 +4,7 @@
 :root{font-family:system-ui,sans-serif;color:#e9edf2;background:#11151b;color-scheme:dark}*{box-sizing:border-box}
 body{margin:0;padding:24px;max-width:1800px;margin-inline:auto}
 header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}.header-main{display:flex;align-items:center;gap:20px;min-width:0;flex-wrap:wrap}
-h1{font-size:24px;margin:0}h2{font-size:17px;margin:0 0 12px}.muted{color:#9ca8b6;font-size:13px}
+h1{font-size:24px;margin:0}h2{font-size:17px;margin:0 0 12px}.muted{color:#9ca8b6;font-size:13px}.header-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}.strip-navigation{display:flex;align-items:center;gap:4px;padding:3px;border:1px solid #46515e;border-radius:9px;background:#1b222b}.strip-navigation button{width:32px;height:30px;border:1px solid #46515e;border-radius:6px;background:#202832;color:#e9edf2;font-size:21px;line-height:1;cursor:pointer}.strip-navigation button:hover:not(:disabled),.strip-navigation button:focus-visible{border-color:#78b7e0;outline:2px solid #426783}.strip-navigation button:disabled{opacity:.35;cursor:not-allowed}.strip-navigation select{max-width:250px;min-width:170px;height:30px;padding:4px 7px;border:1px solid #46515e;border-radius:6px;background:#111820;color:#e9edf2;font:inherit;font-size:12px}.strip-navigation select:disabled{opacity:.5}@media(max-width:650px){.header-actions{width:100%;justify-content:flex-start}.strip-navigation select{max-width:min(48vw,250px);min-width:130px}}
 #connection{padding:7px 11px;border:1px solid #46515e;border-radius:99px;font-size:12px;background:#1b222b;color:#e9edf2;cursor:pointer}#connection:hover,#connection:focus{border-color:#78b7e0;outline:2px solid #426783}.connection-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:18px;background:#05080dcc}.connection-overlay[hidden]{display:none}.connection-dialog{width:min(520px,100%);max-height:90vh;overflow:auto;padding:18px;background:#1b222b;border:1px solid #526579;border-radius:12px;box-shadow:0 18px 60px #0009}.connection-dialog-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.connection-dialog-head h2{margin:0}.connection-close{border:0;background:transparent;color:#cbd5df;font-size:22px;cursor:pointer}.connection-mode-options{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}.connection-mode-options button,.connection-actions button,.discovery-controls button{padding:9px 12px;border:1px solid #46515e;border-radius:7px;background:#202832;color:#dce7f0;cursor:pointer}.connection-mode-options button.selected{border-color:#78b7e0;background:#30465a;color:#fff}.connection-field{display:grid;gap:5px;margin:10px 0;color:#cbd5df;font-size:12px}.connection-field input{width:100%;padding:9px 10px;border:1px solid #46515e;border-radius:6px;background:#111820;color:#e9edf2;font:inherit}.discovery-controls{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 0 8px}.discovery-list{display:grid;gap:6px;max-height:180px;overflow:auto}.discovery-device{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:9px 10px;border:1px solid #3b4c5e;border-radius:7px;background:#141b23;color:#dce7f0;text-align:left;cursor:pointer}.discovery-device:hover,.discovery-device:focus{border-color:#78b7e0;outline:1px solid #426783}.discovery-device small{display:block;color:#9ca8b6;font-size:10px}.connection-feedback{min-height:18px;margin-top:10px;color:#9ca8b6;font-size:12px}.connection-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}.connection-actions .primary{background:#315b78;border-color:#78b7e0;color:white}.connection-note{color:#9ca8b6;font-size:11px;line-height:1.45}
 .tabs{display:flex;gap:8px;margin:0;flex-wrap:wrap}.tab{text-decoration:none;display:inline-block}.tab{border:1px solid #46515e;border-radius:8px;background:#1b222b;color:#cbd5df;padding:9px 14px;cursor:pointer}.tab.active{background:#30465a;border-color:#6b91b2;color:white}
 .panel{display:none}.panel.active{display:block}
@@ -121,7 +121,7 @@ td.osc-unhandled{color:#ffb2b2;background:#48282c}td.osc-system{color:#f4d28b;ba
 @media(max-width:900px){.bus-pairs-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.bus-pairs-grid{grid-template-columns:1fr}}
 </style></head><body>
-<header><div class="header-main"><h1>M32 Simulation</h1><nav class="tabs"><a class="tab" href="#matrix" data-panel="matrix">Output mute matrix</a><a class="tab" href="#channels-panel" data-panel="channels-panel">Channel strips</a><a class="tab" href="#routing-panel" data-panel="routing-panel">Routing map</a><a class="tab" href="#diagnostics-panel" data-panel="diagnostics-panel">Diagnostics</a><a class="tab" href="#simulator-panel" data-panel="simulator-panel">Simulator / OSC log</a><a class="tab" href="#catalogue-panel" data-panel="catalogue-panel">OSC catalogue</a></nav></div><button id="connection" type="button" aria-haspopup="dialog" aria-controls="connection-overlay">Connecting…</button></header>
+<header><div class="header-main"><h1>M32 Simulation</h1><nav class="tabs"><a class="tab" href="#matrix" data-panel="matrix">Output mute matrix</a><a class="tab" href="#channels-panel" data-panel="channels-panel">Channel strips</a><a class="tab" href="#routing-panel" data-panel="routing-panel">Routing map</a><a class="tab" href="#diagnostics-panel" data-panel="diagnostics-panel">Diagnostics</a><a class="tab" href="#simulator-panel" data-panel="simulator-panel">Simulator / OSC log</a><a class="tab" href="#catalogue-panel" data-panel="catalogue-panel">OSC catalogue</a></nav></div><div class="header-actions"><button id="connection" type="button" aria-haspopup="dialog" aria-controls="connection-overlay">Connecting…</button><div class="strip-navigation" aria-label="Channel navigation"><button id="strip-previous" type="button" aria-label="Previous active channel" title="Previous active channel" disabled>‹</button><select id="strip-select" aria-label="Select active channel" disabled><option value="">Select channel…</option></select><button id="strip-next" type="button" aria-label="Next active channel" title="Next active channel" disabled>›</button></div></div></header>
 <div id="connection-overlay" class="connection-overlay" hidden>
  <section class="connection-dialog" role="dialog" aria-modal="true" aria-labelledby="connection-dialog-title">
   <div class="connection-dialog-head"><h2 id="connection-dialog-title">Console connection</h2><button id="connection-close" class="connection-close" type="button" aria-label="Close">×</button></div>
@@ -586,6 +586,7 @@ function eqSvg(c){
 }
 let dcaNames={};
 function renderChannels(channels,dcaData={}){
+ updateStripNavigation(channels);
  dcaNames=Object.fromEntries((dcaData.dcas||[]).map(d=>[Number(d.number),d.name||('DCA '+d.number)]));
  const root=document.querySelector('#channels');
  if(!channels.length){root.innerHTML='<div class="empty">No channel data received.</div>';return;}
@@ -1152,6 +1153,7 @@ document.querySelector('#channels').addEventListener('keydown',event=>{
 
 function routeHash(){
  stripDetailRequestId++;
+ updateStripNavigationState();
  const hash=location.hash.slice(1);
  const dcaMatch=hash.match(/^dca\/(\d)$/);
  const match=hash.match(/^strip\/(ch|auxin|fxrtn|bus)\/(\d{1,2})(?:\/(\d{1,2}))?$/);
@@ -1159,6 +1161,48 @@ function routeHash(){
  else if(match){activatePanel('strip-panel');loadStripDetail(match[1],Number(match[2]),match[3]?Number(match[3]):null);}
  else activatePanel(hash||'matrix');
 }
+function activeStripEntries(channels){
+ const order={channel:0,aux:1,fx_return:2,bus:3};
+ return (channels||[]).filter(strip=>strip.active).sort((a,b)=>(order[a.stripType]??99)-(order[b.stripType]??99)||Number(a.number)-Number(b.number)).map(strip=>{
+  const family=strip.stripType==='channel'?'ch':strip.stripType==='aux'?'auxin':strip.stripType==='fx_return'?'fxrtn':'bus';
+  const prefix=family==='ch'?'CH':family==='auxin'?'AUX':family==='fxrtn'?'FX RTN':'BUS';
+  const range=strip.stereoLinked?'–'+String(strip.linkedNumber).padStart(2,'0'):'';
+  return {value:family+'/'+String(strip.number).padStart(2,'0'),family,number:Number(strip.number),label:prefix+' '+String(strip.number).padStart(2,'0')+range+' · '+(strip.name||prefix)};
+ });
+}
+let activeStripNavigation=[];
+function updateStripNavigation(channels){
+ activeStripNavigation=activeStripEntries(channels);
+ const select=document.querySelector('#strip-select');
+ if(!select)return;
+ const current=select.value;
+ select.innerHTML='<option value="">Select channel…</option>'+activeStripNavigation.map(item=>'<option value="'+item.value+'">'+esc(item.label)+'</option>').join('');
+ if(activeStripNavigation.some(item=>item.value===current))select.value=current;
+ updateStripNavigationState();
+}
+function updateStripNavigationState(){
+ const match=location.hash.slice(1).match(/^strip\/(ch|auxin|fxrtn|bus)\/(\\d{1,2})/);
+ const current=match?match[1]+'/'+String(Number(match[2])).padStart(2,'0'):'';
+ const index=activeStripNavigation.findIndex(item=>item.value===current);
+ const select=document.querySelector('#strip-select'),previous=document.querySelector('#strip-previous'),next=document.querySelector('#strip-next');
+ if(!select||!previous||!next)return;
+ select.disabled=!activeStripNavigation.length;
+ select.value=index>=0?current:'';
+ previous.disabled=index<=0;
+ next.disabled=index<0||index>=activeStripNavigation.length-1;
+}
+function navigateStrip(offset){
+ const match=location.hash.slice(1).match(/^strip\/(ch|auxin|fxrtn|bus)\/(\\d{1,2})/);
+ const current=match?match[1]+'/'+String(Number(match[2])).padStart(2,'0'):'';
+ const index=activeStripNavigation.findIndex(item=>item.value===current),target=activeStripNavigation[index+offset];
+ if(target)location.hash='strip/'+target.family+'/'+String(target.number).padStart(2,'0');
+}
+document.querySelector('#strip-previous').addEventListener('click',()=>navigateStrip(-1));
+document.querySelector('#strip-next').addEventListener('click',()=>navigateStrip(1));
+document.querySelector('#strip-select').addEventListener('change',event=>{
+ const target=activeStripNavigation.find(item=>item.value===event.target.value);
+ if(target)location.hash='strip/'+target.family+'/'+String(target.number).padStart(2,'0');
+});
 document.querySelectorAll('.tab').forEach(link=>link.addEventListener('click',event=>{
  event.preventDefault();
  activatePanel(link.dataset.panel);
