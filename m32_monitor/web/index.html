@@ -586,8 +586,8 @@ function renderDp48(data,channelData,routingData){
   for(const item of inputPatchItems){
    if(!item.known)continue;
    const bank=String(item.address||'').split('/').pop();
-   const consoleRange=bank.match(/^(\\d+)-(\\d+)$/);
-   const sourceRange=String(item.display||'').match(new RegExp('^AES50-'+port.slice(-1)+'\\\\s+(\\\\d+)-(\\\\d+)
+   const consoleRange=bank.match(/^(\d+)-(\d+)$/);
+   const sourceRange=String(item.display||'').match(/^AES50-([AB])\s+(\d+)-(\d+)$/);
  const port=data.broadcast_port_known?data.broadcast_port:null;
  document.querySelector('#dp48-summary').innerHTML='<span class="pill">'+(Number(data.known_group_names)||0)+'/12 group names received for selected port</span><span class="pill">'+(Number(data.known_channel_assignments)||0)+'/48 channel assignments received</span><span class="pill">'+(Number(data.known_link_pairs)||0)+'/24 stereo-link pairs received</span>';
  const destinations=[['AES50-A',port==='AES50-A'],['AES50-B',port==='AES50-B']];
