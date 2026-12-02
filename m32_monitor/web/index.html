@@ -616,9 +616,14 @@ function renderDp48(data,channelData,routingData){
    return hasUnknown?'Input patch not fully received':'No desk input patched from '+port+' '+String(number).padStart(2,'0');
   }
   const sourceIds=new Set(inputNumbers.map(inputNumber=>inputNumber+23));
-  const mixerChannels=(channelData||[]).filter(channel=>
-   channel.stripType==='channel'&&sourceIds.has(Number(channel.source)));
-  if(mixerChannels.length)return [...new Set(mixerChannels.map(channel=>channel.name||'Name not received'))].join(' / ');
+  const sourceLabels=new Set(inputNumbers.map(inputNumber=>'IN'+String(inputNumber).padStart(2,'0')));
+  const mixerNames=[];
+  for(const channel of (channelData||[])){
+   if(channel.stripType!=='channel')continue;
+   if(sourceIds.has(Number(channel.source)))mixerNames.push(channel.name||'Name not received');
+   if(sourceLabels.has(channel.linkedSource))mixerNames.push(channel.linkedName||'Name not received');
+  }
+  if(mixerNames.length)return [...new Set(mixerNames)].join(' / ');
   return 'No desk channel assigned to input '+inputNumbers.map(n=>String(n).padStart(2,'0')).join(', ');
  };
  const port=data.broadcast_port_known?data.broadcast_port:null;
