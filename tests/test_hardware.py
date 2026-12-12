@@ -429,12 +429,16 @@ def test_hardware_monitor_records_actual_input_headamp_mapping():
 
     monitor._process_datagram(message("/-ha/00/index", 35).dgram)
     monitor._process_datagram(message("/headamp/035/phantom", 1).dgram)
+    monitor._process_datagram(message("/headamp/003/gain", 0.2916666567325592).dgram)
 
     assert state.input_headamps[0] == 35
     assert "/-ha/00/index" in state.received
     assert state.headamps[35]["phantom"] == 1
     assert "/headamp/035/phantom" in state.received
+    assert state.headamps[3]["gain"] == pytest.approx(9.0)
+    assert "/headamp/003/gain" in state.received
     assert monitor.diagnostics.counters["invalid_responses"] == 0
+    assert monitor.diagnostics.counters["unexpected_addresses"] == 0
 
 
 def test_hardware_monitor_accepts_console_surface_status_without_unexpected_diagnostics():
@@ -462,7 +466,7 @@ def test_hardware_monitor_accepts_console_surface_status_without_unexpected_diag
     assert state.console_status["/-stat/solo"] == 1
     assert state.console_status["/-stat/dcaspill"] == 8
     assert monitor.diagnostics.counters["unexpected_addresses"] == 0
-    assert monitor.diagnostics.counters["valid_responses"] == 12
+    assert monitor.diagnostics.counters["valid_responses"] == 13
 
 
 def test_hardware_monitor_accepts_screen_navigation_and_usb_directory_responses():
@@ -472,6 +476,7 @@ def test_hardware_monitor_accepts_screen_navigation_and_usb_directory_responses(
         ("/-stat/screen/LIB/page", 3),
         ("/-stat/screen/FX/page", 0),
         ("/-stat/screen/MON/page", 1),
+        ("/-stat/screen/ASSIGN/page", 0),
         ("/-stat/userbank", 2),
         ("/-stat/screen/utils", 1),
         ("/-stat/screen/mutegrp", 0),
@@ -488,6 +493,7 @@ def test_hardware_monitor_accepts_screen_navigation_and_usb_directory_responses(
     assert state.console_status["/-stat/screen/LIB/page"] == 3
     assert state.console_status["/-stat/screen/FX/page"] == 0
     assert state.console_status["/-stat/screen/MON/page"] == 1
+    assert state.console_status["/-stat/screen/ASSIGN/page"] == 0
     assert state.console_status["/-stat/userbank"] == 2
     assert state.misc_nodes["/-usb/dir/223/name"] == ""
     assert state.misc_nodes["/-usb/dir/223/type"] == ""
