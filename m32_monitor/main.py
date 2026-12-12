@@ -431,20 +431,46 @@ def strip_detail(family: str, number: int):
         for pair, value in state.config_links[link_family].items()
     }
     headamp = None
-    if family == "ch" and 24 <= int(strip.get("source") or 0) <= 55:
-        # Channel source IDs 24-55 represent IN01-IN32. Headamp OSC
-        # indices are zero-based, so source ID 24 maps to /headamp/000.
-        source_number = int(strip["source"])
-        input_number = source_number - 23
-        headamp_index = input_number - 1
-        headamp_address = "/headamp/%03d/phantom" % headamp_index
-        headamp_state = state.headamps[headamp_index]
-        headamp = {
-            "index": headamp_index,
-            "source": state.source_label(source_number),
-            "phantom": bool(headamp_state["phantom"]),
-            "phantomKnown": settings.mode == "simulator" or headamp_address in state.received,
-        }
+    if family == "ch":
+        if settings.mode == "simulator":
+            # The simulator has no separate input-patch/headamp engine yet;
+            # retain its simple IN01 -> local headamp mapping.
+            source_number = int(strip.get("source") or 0)
+            headamp_index = source_number - 24 if 24 <= source_number <= 55 else None
+            mapping_known = True
+        else:
+            # Use the console's actual physical preamp mapping. The selected
+            # channel source may be a logical IN slot whose patch is AES50,
+            # Card, User In, etc.; it is not itself the headamp index.
+            input_index = int(number) - 1
+            headamp_index = state.input_headamps.get(input_index)
+            mapping_known = "/-ha/%02d/index" % input_index in state.received
+        if headamp_index is None:
+            headamp = {
+                "index": None, "source": "Physical preamp mapping not received",
+                "phantom": False, "phantomKnown": False,
+            }
+        elif headamp_index == -1:
+            headamp = {
+                "index": -1, "source": "No physical preamp assigned",
+                "phantom": False, "phantomKnown": False,
+            }
+        elif 0 <= headamp_index <= 127:
+            headamp_address = "/headamp/%03d/phantom" % headamp_index
+            headamp_state = state.headamps[headamp_index]
+            if headamp_index < 32:
+                source_label = "Local XLR %02d" % (headamp_index + 1)
+            elif headamp_index < 80:
+                source_label = "AES50-A %02d" % (headamp_index - 31)
+            else:
+                source_label = "AES50-B %02d" % (headamp_index - 79)
+            headamp = {
+                "index": headamp_index,
+                "source": source_label,
+                "phantom": bool(headamp_state["phantom"]),
+                "phantomKnown": (mapping_known and
+                                 (settings.mode == "simulator" or headamp_address in state.received)),
+            }
     group_assignments = {
         "dcas": [n for n in range(1, 9) if int(strip.get("dca_mask") or 0) & (1 << (n - 1))],
         "muteGroups": [n for n in range(1, 7) if int(strip.get("mute_mask") or 0) & (1 << (n - 1))],
