@@ -349,7 +349,7 @@ class ConsoleState:
         }
         # Sixteen Ultranet/P16 personal-monitor output assignments.
         self.output_p16 = {
-            n: {"src": 0, "pos": 8, "invert": 0, "iq_group": 0, "iq_speaker": 0}
+            n: {"src": 0, "pos": 8, "invert": 0, "iq_group": 0, "iq_speaker": 0, "iq_eq": 0}
             for n in range(1, 17)
         }
         # Remote headamps: local XLR (000-031), AES50 A (032-079), AES50 B (080-127).
@@ -594,6 +594,9 @@ class ConsoleState:
                 elif parts[1] == "p16" and field == ["iQ", "speaker"]:
                     if isinstance(value, bool) or not isinstance(value, (int, float)) or float(value) != int(value) or not 0 <= int(value) <= 6: return False
                     output["iq_speaker"] = int(value)
+                elif parts[1] == "p16" and field == ["iQ", "eq"]:
+                    if isinstance(value, bool) or not isinstance(value, (int, float)) or float(value) not in (0.0, 1.0): return False
+                    output["iq_eq"] = int(value)
                 elif parts[1] == "main" and field == ["delay", "on"]:
                     if isinstance(value, bool) or not isinstance(value, (int, float)) or float(value) not in (0.0, 1.0): return False
                     output["delay_on"] = int(value)
@@ -602,6 +605,7 @@ class ConsoleState:
                     output["delay_time"] = float(value)
                 else:
                     return False
+                self.routing.values[address] = value
                 self.received.add(address)
                 return True
 
