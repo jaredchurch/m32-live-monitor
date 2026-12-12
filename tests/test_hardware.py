@@ -393,3 +393,27 @@ def test_hardware_monitor_accepts_p16_iq_eq_response():
     assert state.routing.values[address] == 0
     assert address in state.received
     assert monitor.diagnostics.counters["invalid_responses"] == 0
+
+
+@pytest.mark.parametrize(
+    ("address", "normalized", "expected"),
+    (
+        ("/outputs/main/01/delay/time", 0.0, 0.3),
+        ("/outputs/main/07/delay/time", 0.3075845539569855, 154.0),
+        ("/outputs/main/05/delay/time", 0.30838504433631897, 154.4),
+        ("/outputs/main/16/delay/time", 1.0, 500.0),
+    ),
+)
+def test_hardware_monitor_decodes_normalized_main_output_delay(address, normalized, expected):
+    state = ConsoleState()
+    state.mode = "hardware"
+    monitor = HardwareMonitor(state, "192.0.2.10", 10023, "127.0.0.1", 10024)
+    monitor.diagnostics.begin_cycle([address])
+
+    monitor._process_datagram(message(address, normalized).dgram)
+
+    number = int(address.split("/")[3])
+    assert state.output_main[number]["delay_time"] == pytest.approx(expected)
+    assert state.routing.values[address] == pytest.approx(expected)
+    assert address in state.received
+    assert monitor.diagnostics.counters["invalid_responses"] == 0
