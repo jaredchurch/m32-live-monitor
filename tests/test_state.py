@@ -107,13 +107,17 @@ def test_console_surface_status_updates_are_recognised_and_range_checked():
     state = ConsoleState()
 
     assert state.update("/-stat/chfaderbank", 2) is True
-    assert state.console_status["/-stat/chfaderbank"] == 2
+    assert state.update("/-stat/chfaderbank", 3) is True
+    assert state.console_status["/-stat/chfaderbank"] == 3
+    assert state.update("/-stat/grpfaderbank", 3) is True
+    assert state.console_status["/-stat/grpfaderbank"] == 3
     assert state.update("/-stat/solo", 1) is True
     assert state.console_status["/-stat/solo"] == 1
     assert state.update("/-stat/dcaspill", 8) is True
     assert state.console_status["/-stat/dcaspill"] == 8
 
-    assert state.update("/-stat/chfaderbank", 3) is False
+    assert state.update("/-stat/chfaderbank", 4) is False
+    assert state.update("/-stat/grpfaderbank", 4) is False
     assert state.update("/-stat/solo", 2) is False
     assert state.update("/-stat/dcaspill", 9) is False
     assert state.update("/-stat/solo", 0.5) is False
