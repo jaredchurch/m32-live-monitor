@@ -203,6 +203,10 @@ def test_strip_detail_returns_all_known_processing_sections(client):
     state.strip_nodes["/ch/01/gate/on"] = 1
     state.strip_nodes["/ch/01/eq/2/g"] = -3.5
     state.headamps[0]["phantom"] = 1
+    # The strip detail uses the console's physical input-to-headamp map,
+    # not the logical IN01 source label.
+    state.input_headamps[0] = 0
+    state.received.add("/-ha/00/index")
     from m32_monitor.main import state as console_state
     console_state.channels[1].dca_mask = (1 << 0) | (1 << 3)
     console_state.channels[1].mute_mask = (1 << 1) | (1 << 4)
@@ -216,7 +220,7 @@ def test_strip_detail_returns_all_known_processing_sections(client):
     assert groups["gate"]["on"]["display"] == "ON"
     assert groups["eq/2"]["g"]["value"] == -3.5
     assert "mix/01" in groups
-    assert data["headamp"]["source"] == "IN01"
+    assert data["headamp"]["source"] == "Local XLR 01"
     assert data["headamp"]["phantom"] is True
     assert data["headamp"]["phantomKnown"] is True
     assert data["groupAssignments"]["dcas"] == [1, 4]
