@@ -280,11 +280,18 @@ class HardwareMonitor:
 
         # Main output delay is reported as a normalized 0..1 float, while
         # ConsoleState stores the desk's 0.3..500.0 ms engineering range.
+        # Handle the endpoints explicitly: the desk's maximum is exactly
+        # 500.0 ms, and must not be left at the schema default by a failed
+        # range/step validation caused by floating-point arithmetic.
         if (len(parts) == 5 and parts[:2] == ["outputs", "main"]
                 and parts[3:] == ["delay", "time"]):
             minimum, maximum, step = 0.3, 500.0, 0.1
+            if normalized <= 0.0:
+                return minimum
+            if normalized >= 1.0:
+                return maximum
             decoded = minimum + normalized * (maximum - minimum)
-            return minimum + round((decoded - minimum) / step) * step
+            return round((decoded - minimum) / step) * step + minimum
 
         # The console reports several global monitor controls as normalized
         # floats rather than the engineering units retained by ConsoleState.
