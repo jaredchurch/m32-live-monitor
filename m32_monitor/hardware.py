@@ -1,6 +1,7 @@
 """Read-only OSC client for a physical M32 console."""
 import asyncio
 import logging
+import math
 import socket
 import time
 
@@ -261,6 +262,9 @@ class HardwareMonitor:
             if spec:
                 _default, minimum, maximum, _step, kind, _labels = spec
                 if kind == "float" and minimum is not None and maximum is not None:
+                    # Filter/HPF frequencies are logarithmic control ranges.
+                    if field_name in ("f", "hpf") and minimum > 0 and maximum > minimum:
+                        return math.exp(math.log(minimum) + normalized * (math.log(maximum) - math.log(minimum)))
                     return minimum + normalized * (maximum - minimum)
         return value
 
