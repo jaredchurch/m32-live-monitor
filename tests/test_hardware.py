@@ -463,3 +463,30 @@ def test_hardware_monitor_accepts_console_surface_status_without_unexpected_diag
     assert state.console_status["/-stat/dcaspill"] == 8
     assert monitor.diagnostics.counters["unexpected_addresses"] == 0
     assert monitor.diagnostics.counters["valid_responses"] == 12
+
+
+def test_hardware_monitor_accepts_screen_navigation_and_usb_directory_responses():
+    state = ConsoleState()
+    monitor = HardwareMonitor(state, "192.0.2.10", 10023, "127.0.0.1", 10024)
+    responses = (
+        ("/-stat/screen/LIB/page", 3),
+        ("/-stat/screen/FX/page", 0),
+        ("/-stat/screen/utils", 1),
+        ("/-stat/screen/mutegrp", 0),
+        ("/-usb/path", "Root"),
+        ("/-usb/title", ""),
+        ("/-usb/dir/dirpos", 256),
+        ("/-usb/dir/maxpos", 0),
+        ("/-usb/dir/223/name", ""),
+        ("/-usb/dir/223/type", ""),
+    )
+    for address, value in responses:
+        monitor._process_datagram(message(address, value).dgram)
+
+    assert state.console_status["/-stat/screen/LIB/page"] == 3
+    assert state.console_status["/-stat/screen/FX/page"] == 0
+    assert state.misc_nodes["/-usb/dir/223/name"] == ""
+    assert state.misc_nodes["/-usb/dir/223/type"] == ""
+    assert monitor.diagnostics.counters["invalid_responses"] == 0
+    assert monitor.diagnostics.counters["unexpected_addresses"] == 0
+    assert monitor.diagnostics.counters["valid_responses"] == len(responses)
