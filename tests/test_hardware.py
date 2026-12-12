@@ -462,4 +462,4 @@ def test_hardware_monitor_accepts_console_surface_status_without_unexpected_diag
     assert state.console_status["/-stat/solo"] == 1
     assert state.console_status["/-stat/dcaspill"] == 8
     assert monitor.diagnostics.counters["unexpected_addresses"] == 0
-    assert monitor.diagnostics.counters["valid_responses"] == 11
+    assert monitor.diagnostics.counters["valid_responses"] == 12
