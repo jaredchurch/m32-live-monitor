@@ -7,6 +7,7 @@ import time
 from pythonosc.osc_packet import OscPacket, ParseError
 from pythonosc.osc_message_builder import OscMessageBuilder
 from m32_monitor.diagnostics import OscDiagnostics, SYNC_INTERVAL_SECONDS
+from m32_monitor.state import STRIP_NODE_SCHEMA, MAIN_NODE_SCHEMA, MAIN_MONO_NODE_SCHEMA
 
 logger = logging.getLogger(__name__)
 
@@ -218,35 +219,50 @@ class HardwareMonitor:
 
     @staticmethod
     def _decode_osc_parameter_value(address, value):
-        """Convert normalized X32/M32 pan and EQ floats to engineering values."""
+        """Translate normalized M32 OSC controls into the state schema's units."""
         parts = address.strip("/").split("/")
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             return value
         normalized = float(value)
         if not 0.0 <= normalized <= 1.0:
             return value
-        # M32-Edit reports pan/balance as a normalized control position.
-        # State and UI use the console's -100 (left) to +100 (right) scale.
+
+        # Pan is normalized on the wire; state uses -100 (left) to +100 (right).
         is_main_pan = (len(parts) == 4 and parts[0] in ("ch", "auxin", "fxrtn", "bus", "mtx")
                        and parts[2:] == ["mix", "pan"])
         is_send_pan = (len(parts) == 5 and parts[0] in ("ch", "auxin", "fxrtn")
                        and parts[2] == "mix" and parts[4] == "pan")
         if is_main_pan or is_send_pan:
             return round((-100.0 + normalized * 200.0) / 2.0) * 2.0
-        if len(parts) < 5 or parts[-3] != "eq" or parts[-1] not in ("f", "g", "q"):
-            return value
-        field_name = parts[-1]
-        if field_name == "f":
-            # EQ frequency is log-scaled from 20 Hz to 20 kHz over 201 values.
+
+        # EQ frequency/Q use logarithmic scales; gain is linear in 0.25 dB steps.
+        if len(parts) >= 5 and parts[-3] == "eq" and parts[-1] == "f":
             index = round(normalized * 200)
             return 20.0 * (20000.0 / 20.0) ** (index / 200.0)
-        if field_name == "g":
-            # EQ gain is linear from -15 dB to +15 dB in 0.25 dB steps.
-            index = round(normalized * 120)
-            return -15.0 + index * 0.25
-        # EQ Q is log-scaled from 10.0 down to 0.3 over 72 values.
-        index = round(normalized * 71)
-        return 10.0 * (0.3 / 10.0) ** (index / 71.0)
+        if len(parts) >= 5 and parts[-3] == "eq" and parts[-1] == "g":
+            return -15.0 + round(normalized * 120) * 0.25
+        if len(parts) >= 5 and parts[-3] == "eq" and parts[-1] == "q":
+            index = round(normalized * 71)
+            return 10.0 * (0.3 / 10.0) ** (index / 71.0)
+
+        # Other floating-point strip controls are normalized by the desk.
+        # Convert using the engineering range declared for that exact OSC node.
+        # Discrete integer/enum values are deliberately left untouched.
+        family = parts[0] if parts else ""
+        schema = STRIP_NODE_SCHEMA.get(family)
+        node_parts = parts[2:] if len(parts) > 2 else []
+        if family == "main" and len(parts) > 1:
+            schema = MAIN_NODE_SCHEMA if parts[1] == "st" else MAIN_MONO_NODE_SCHEMA
+            node_parts = parts[2:]
+        if schema and len(node_parts) >= 2:
+            node = "/".join(node_parts[:-1])
+            field_name = node_parts[-1]
+            spec = schema.get(node, {}).get(field_name)
+            if spec:
+                _default, minimum, maximum, _step, kind, _labels = spec
+                if kind == "float" and minimum is not None and maximum is not None:
+                    return minimum + normalized * (maximum - minimum)
+        return value
 
     @staticmethod
     def _response_format_error(address, params):
@@ -294,7 +310,7 @@ class HardwareMonitor:
                         self.diagnostics.event("invalid_responses", format_error, message.address,
                                                {"values": repr(message.params), "types": [type(x).__name__ for x in message.params]})
                         continue
-                    value = message.params if message.address.startswith("/fx/") or "/insert" in message.address else message.params[0]
+                    value = message.params if message.address.startswith("/fx/") or ("/insert" in message.address and len(message.params) > 1) else message.params[0]
                     value = self._decode_osc_parameter_value(message.address, value)
                     if self.state.update(message.address, value):
                         self.diagnostics.received(message.address, value)
