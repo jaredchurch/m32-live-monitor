@@ -244,7 +244,9 @@ class ConsoleState:
                                "/-stat/screen/CHAN/page": 0,
                                # Surface navigation/status feedback; not audio parameters.
                                "/-stat/chfaderbank": 0, "/-stat/grpfaderbank": 0, "/-stat/solo": 0,
-                               "/-stat/dcaspill": 0}
+                               "/-stat/dcaspill": 0,
+                               "/-stat/screen/LIB/page": 0, "/-stat/screen/FX/page": 0,
+                               "/-stat/screen/utils": 0, "/-stat/screen/mutegrp": 0}
         self.preferences = {"rta/visibility": 0, "rta/gain": 0.0, "rta/autogain": 0, "rta/source": 0, "rta/pos": 0, "rta/mode": 0, "rta/options": 0, "rta/det": 0, "rta/decay": 0.0, "rta/peakhold": 0}
         self.rta_status = {"rtamodeeq": 0, "rtamodegeq": 0, "rtaeqpre": 0, "rtageqpost": 0, "rtasource": 0}
         # X-Live! recorder status. Defaults describe no mounted SD cards and no session.
@@ -454,6 +456,10 @@ class ConsoleState:
                 "/-stat/grpfaderbank": (0, 3),
                 "/-stat/solo": (0, 1),
                 "/-stat/dcaspill": (0, 8),
+                "/-stat/screen/LIB/page": (0, 3),
+                "/-stat/screen/FX/page": (0, 8),
+                "/-stat/screen/utils": (0, 1),
+                "/-stat/screen/mutegrp": (0, 1),
             }
             minimum, maximum = status_ranges.get(address, (0, 255))
             if (isinstance(value, bool) or not isinstance(value, (int, float))
@@ -1249,7 +1255,7 @@ class ConsoleState:
                 return self.solo_switches.get(int(parts[2]))
             if len(parts) == 3 and parts[:2] == ["-prefs", "card"]:
                 return self.card_preferences.get(parts[2])
-            if address.startswith(("/-show/", "/-showfile/", "/-prefs/", "/-action/")):
+            if address.startswith(("/-show/", "/-showfile/", "/-prefs/", "/-action/", "/-usb/")):
                 return self.misc_nodes.get(address)
             if address == "/-prefs/dcamute":
                 return int(self.dca_mutes_enabled) if self.dca_mutes_enabled is not None else None
