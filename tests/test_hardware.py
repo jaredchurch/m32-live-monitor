@@ -249,3 +249,48 @@ def test_hardware_monitor_preserves_engineering_scale_pan_values():
 
     assert state.strip_nodes[address] == -60.0
     assert monitor.diagnostics.counters["invalid_responses"] == 0
+
+
+def test_hardware_monitor_decodes_normalized_processing_values_from_real_desk_log():
+    state = ConsoleState()
+    state.mode = "hardware"
+    monitor = HardwareMonitor(state, "192.0.2.10", 10023, "127.0.0.1", 10024)
+    samples = {
+        "/ch/23/dyn/mix": 1.0,
+        "/ch/23/dyn/attack": 0.30000001192092896,
+        "/ch/23/dyn/release": 0.20999999344348907,
+        "/ch/23/dyn/knee": 0.20000000298023224,
+        "/ch/23/dyn/thr": 0.32499998807907104,
+        "/ch/23/gate/range": 0.6491228342056274,
+        "/ch/23/preamp/hpf": 0.41999998688697815,
+        "/ch/23/delay/time": 0.0,
+    }
+
+    for address, value in samples.items():
+        monitor._process_datagram(message(address, value).dgram)
+
+    assert state.strip_nodes["/ch/23/dyn/mix"] == pytest.approx(100.0)
+    assert state.strip_nodes["/ch/23/dyn/attack"] == pytest.approx(36.0)
+    assert state.strip_nodes["/ch/23/dyn/release"] == pytest.approx(5.0 + 0.21 * 3995.0)
+    assert state.strip_nodes["/ch/23/dyn/knee"] == pytest.approx(1.0)
+    assert state.strip_nodes["/ch/23/dyn/thr"] == pytest.approx(-60.0 + 0.325 * 60.0)
+    assert state.strip_nodes["/ch/23/gate/range"] == pytest.approx(3.0 + 0.6491228342 * 57.0)
+    assert state.strip_nodes["/ch/23/preamp/hpf"] == pytest.approx(20.0 + 0.42 * 380.0)
+    assert state.strip_nodes["/ch/23/delay/time"] == pytest.approx(0.3)
+    assert monitor.diagnostics.counters["invalid_responses"] == 0
+
+
+@pytest.mark.parametrize(
+    ("address", "value"),
+    (("/ch/22/insert/sel", 0), ("/ch/22/insert/pos", 1), ("/ch/22/insert/on", 0)),
+)
+def test_hardware_monitor_applies_scalar_insert_responses(address, value):
+    state = ConsoleState()
+    monitor = HardwareMonitor(state, "192.0.2.10", 10023, "127.0.0.1", 10024)
+    monitor.diagnostics.begin_cycle([address])
+
+    monitor._process_datagram(message(address, value).dgram)
+
+    assert state.strip_nodes[address] == value
+    assert address in state.received
+    assert monitor.diagnostics.counters["invalid_responses"] == 0
