@@ -273,6 +273,14 @@ class HardwareMonitor:
                         decoded = minimum + round((decoded - minimum) / step) * step
                     return decoded
 
+        # Main output delay is reported as a normalized 0..1 float, while
+        # ConsoleState stores the desk's 0.3..500.0 ms engineering range.
+        if (len(parts) == 5 and parts[:2] == ["outputs", "main"]
+                and parts[3:] == ["delay", "time"]):
+            minimum, maximum, step = 0.3, 500.0, 0.1
+            decoded = minimum + normalized * (maximum - minimum)
+            return minimum + round((decoded - minimum) / step) * step
+
         # The console reports several global monitor controls as normalized
         # floats rather than the engineering units retained by ConsoleState.
         normalized_ranges = {
