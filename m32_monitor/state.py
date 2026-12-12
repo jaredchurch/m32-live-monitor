@@ -243,7 +243,7 @@ class ConsoleState:
         self.console_status = {"/-stat/selidx": 0, "/-stat/screen/screen": 0,
                                "/-stat/screen/CHAN/page": 0,
                                # Surface navigation/status feedback; not audio parameters.
-                               "/-stat/chfaderbank": 0, "/-stat/solo": 0,
+                               "/-stat/chfaderbank": 0, "/-stat/grpfaderbank": 0, "/-stat/solo": 0,
                                "/-stat/dcaspill": 0}
         self.preferences = {"rta/visibility": 0, "rta/gain": 0.0, "rta/autogain": 0, "rta/source": 0, "rta/pos": 0, "rta/mode": 0, "rta/options": 0, "rta/det": 0, "rta/decay": 0.0, "rta/peakhold": 0}
         self.rta_status = {"rtamodeeq": 0, "rtamodegeq": 0, "rtaeqpre": 0, "rtageqpost": 0, "rtasource": 0}
@@ -450,7 +450,8 @@ class ConsoleState:
                 return True
         if address in self.console_status:
             status_ranges = {
-                "/-stat/chfaderbank": (0, 2),
+                "/-stat/chfaderbank": (0, 3),
+                "/-stat/grpfaderbank": (0, 3),
                 "/-stat/solo": (0, 1),
                 "/-stat/dcaspill": (0, 8),
             }
