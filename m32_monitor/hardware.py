@@ -216,7 +216,12 @@ class HardwareMonitor:
         headamp_addresses = [
             "/headamp/%03d/phantom" % number for number in range(128)
         ]
-        return list(dict.fromkeys([*addresses, *self.state.strip_nodes, *headamp_addresses]))
+        # The console reports the physical preamp actually feeding each
+        # input slot. Channel source IDs alone cannot identify this when the
+        # input patch is routed through AES50, User In, Card, etc.
+        input_headamp_addresses = ["/-ha/%02d/index" % number for number in range(40)]
+        return list(dict.fromkeys([*addresses, *self.state.strip_nodes,
+                                   *headamp_addresses, *input_headamp_addresses]))
 
     @staticmethod
     def _decode_osc_parameter_value(address, value):
