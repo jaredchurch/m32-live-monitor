@@ -435,3 +435,25 @@ def test_hardware_monitor_records_actual_input_headamp_mapping():
     assert state.headamps[35]["phantom"] == 1
     assert "/headamp/035/phantom" in state.received
     assert monitor.diagnostics.counters["invalid_responses"] == 0
+
+
+def test_hardware_monitor_accepts_console_surface_status_without_unexpected_diagnostics():
+    state = ConsoleState()
+    monitor = HardwareMonitor(state, "192.0.2.10", 10023, "127.0.0.1", 10024)
+
+    for address, value in (
+        ("/-stat/chfaderbank", 0),
+        ("/-stat/chfaderbank", 1),
+        ("/-stat/chfaderbank", 2),
+        ("/-stat/solo", 0),
+        ("/-stat/solo", 1),
+        ("/-stat/dcaspill", 0),
+        ("/-stat/dcaspill", 8),
+    ):
+        monitor._process_datagram(message(address, value).dgram)
+
+    assert state.console_status["/-stat/chfaderbank"] == 2
+    assert state.console_status["/-stat/solo"] == 1
+    assert state.console_status["/-stat/dcaspill"] == 8
+    assert monitor.diagnostics.counters["unexpected_addresses"] == 0
+    assert monitor.diagnostics.counters["valid_responses"] == 7
