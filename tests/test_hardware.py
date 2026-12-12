@@ -321,3 +321,75 @@ def test_hardware_monitor_applies_scalar_insert_responses(address, value):
     assert state.strip_nodes[address] == value
     assert address in state.received
     assert monitor.diagnostics.counters["invalid_responses"] == 0
+
+
+@pytest.mark.parametrize(
+    ("address", "value", "expected"),
+    (
+        ("/config/talk/A/level", 0.75, -15.0),
+        ("/config/solo/level", 1.0, 10.0),
+        ("/config/solo/dimatt", 0.5, -20.0),
+        ("/config/solo/delaytime", 0.0, 0.3),
+    ),
+)
+def test_hardware_monitor_decodes_normalized_global_monitor_controls(address, value, expected):
+    state = ConsoleState()
+    state.mode = "hardware"
+    monitor = HardwareMonitor(state, "192.0.2.10", 10023, "127.0.0.1", 10024)
+    monitor.diagnostics.begin_cycle([address])
+
+    monitor._process_datagram(message(address, value).dgram)
+
+    assert state.get(address) == pytest.approx(expected)
+    assert address in state.received
+    assert monitor.diagnostics.counters["invalid_responses"] == 0
+
+
+def test_hardware_monitor_accepts_dp48_group_name_string_response():
+    state = ConsoleState()
+    state.mode = "hardware"
+    monitor = HardwareMonitor(state, "192.0.2.10", 10023, "127.0.0.1", 10024)
+    address = "/config/dp48/grpname/01"
+    monitor.diagnostics.begin_cycle([address])
+
+    monitor._process_datagram(message(address, "Drums").dgram)
+
+    assert state.dp48_config["grpname"][1] == "Drums"
+    assert address in state.received
+    assert monitor.diagnostics.counters["invalid_responses"] == 0
+
+
+@pytest.mark.parametrize(
+    ("address", "value"),
+    (
+        ("/fx/1/type", 18),
+        ("/fx/3/source/l", 15),
+        ("/fx/4/par/01", 0.07302433997392654),
+    ),
+)
+def test_hardware_monitor_accepts_scalar_fx_rack_responses(address, value):
+    state = ConsoleState()
+    state.mode = "hardware"
+    monitor = HardwareMonitor(state, "192.0.2.10", 10023, "127.0.0.1", 10024)
+    monitor.diagnostics.begin_cycle([address])
+
+    monitor._process_datagram(message(address, value).dgram)
+
+    assert address in state.received
+    assert monitor.diagnostics.counters["invalid_responses"] == 0
+    assert monitor.diagnostics.counters["unexpected_addresses"] == 0
+
+
+def test_hardware_monitor_accepts_p16_iq_eq_response():
+    state = ConsoleState()
+    state.mode = "hardware"
+    monitor = HardwareMonitor(state, "192.0.2.10", 10023, "127.0.0.1", 10024)
+    address = "/outputs/p16/04/iQ/eq"
+    monitor.diagnostics.begin_cycle([address])
+
+    monitor._process_datagram(message(address, 0).dgram)
+
+    assert state.output_p16[4]["iq_eq"] == 0
+    assert state.routing.values[address] == 0
+    assert address in state.received
+    assert monitor.diagnostics.counters["invalid_responses"] == 0
