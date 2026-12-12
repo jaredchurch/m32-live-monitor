@@ -89,3 +89,15 @@ def test_main_mix_updates_are_reflected_in_strip_node_snapshot():
     assert channel.main_st is False
     assert channel.main_mono is True
     assert channel.main_mono_level == 0.31
+
+
+def test_input_headamp_mapping_accepts_console_physical_preamp_indices():
+    state = ConsoleState()
+    assert state.update("/-ha/00/index", 35) is True
+    assert state.input_headamps[0] == 35
+    assert "/-ha/00/index" in state.received
+    assert state.update("/-ha/01/index", -1) is True
+    assert state.input_headamps[1] == -1
+    assert state.update("/-ha/40/index", 35) is False
+    assert state.update("/-ha/02/index", 128) is False
+    assert state.update("/-ha/03/index", 1.5) is False
