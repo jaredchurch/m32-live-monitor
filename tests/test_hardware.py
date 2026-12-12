@@ -201,6 +201,9 @@ def test_hardware_query_cycle_includes_every_eq_band_parameter():
     assert "/main/st/eq/2/q" in addresses
     assert "/headamp/000/phantom" in addresses
     assert "/headamp/127/phantom" in addresses
+    assert "/-ha/00/index" in addresses
+    assert "/-ha/31/index" in addresses
+    assert "/-ha/39/index" in addresses
     assert len(addresses) == len(set(addresses))
 
 
@@ -416,4 +419,19 @@ def test_hardware_monitor_decodes_normalized_main_output_delay(address, normaliz
     assert state.output_main[number]["delay_time"] == pytest.approx(expected)
     assert state.routing.values[address] == pytest.approx(expected)
     assert address in state.received
+    assert monitor.diagnostics.counters["invalid_responses"] == 0
+
+
+def test_hardware_monitor_records_actual_input_headamp_mapping():
+    state = ConsoleState()
+    state.mode = "hardware"
+    monitor = HardwareMonitor(state, "192.0.2.10", 10023, "127.0.0.1", 10024)
+
+    monitor._process_datagram(message("/-ha/00/index", 35).dgram)
+    monitor._process_datagram(message("/headamp/035/phantom", 1).dgram)
+
+    assert state.input_headamps[0] == 35
+    assert "/-ha/00/index" in state.received
+    assert state.headamps[35]["phantom"] == 1
+    assert "/headamp/035/phantom" in state.received
     assert monitor.diagnostics.counters["invalid_responses"] == 0
