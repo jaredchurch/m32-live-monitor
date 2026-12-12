@@ -318,7 +318,9 @@ class HardwareMonitor:
             return None if len(params) == 1 and isinstance(params[0], (bytes, bytearray)) else "meter response must contain one binary blob"
         if not params:
             return "expected at least one OSC argument"
-        if address.endswith("/config/name") or (address.startswith("/config/dp48/grpname/")):
+        if (address.endswith("/config/name") or address.startswith("/config/dp48/grpname/")
+                or address in ("/-usb/path", "/-usb/title")
+                or (address.startswith("/-usb/dir/") and address.endswith(("/name", "/type")))):
             return None if len(params) == 1 and isinstance(params[0], str) else "string response must contain one string"
         if (address.startswith("/fx/") and address.endswith("/par")) or "/insert" in address:
             valid = all(isinstance(value, (int, float, bool, str)) for value in params)
