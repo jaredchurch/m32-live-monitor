@@ -264,8 +264,16 @@ class HardwareMonitor:
                 if kind == "float" and minimum is not None and maximum is not None:
                     # Filter/HPF frequencies are logarithmic control ranges.
                     if field_name in ("f", "hpf") and minimum > 0 and maximum > minimum:
-                        return math.exp(math.log(minimum) + normalized * (math.log(maximum) - math.log(minimum)))
-                    return minimum + normalized * (maximum - minimum)
+                        decoded = math.exp(math.log(minimum) + normalized * (math.log(maximum) - math.log(minimum)))
+                    else:
+                        decoded = minimum + normalized * (maximum - minimum)
+                    # OSC floats arrive as 32-bit values. Snap stepped controls to
+                    # the desk's declared increment before state validation; otherwise
+                    # harmless float32 noise (for example -40.5000007 dB) fails the
+                    # schema's step check.
+                    if step and step > 0:
+                        decoded = minimum + round((decoded - minimum) / step) * step
+                    return decoded
         return value
 
     @staticmethod
