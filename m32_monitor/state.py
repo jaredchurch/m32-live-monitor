@@ -357,6 +357,10 @@ class ConsoleState:
             n: {"gain": 0.0, "phantom": 0}
             for n in range(128)
         }
+        # Actual physical headamp selected by each input channel/Aux input,
+        # reported by the console via /-ha/{00...39}/index. -1 means no
+        # physical headamp is currently feeding that input.
+        self.input_headamps = {n: None for n in range(40)}
         # Two AES50 output banks and two recording-card output banks.
         self.output_aes = {
             n: {"src": 0, "pos": 8, "invert": 0}
@@ -552,6 +556,18 @@ class ConsoleState:
                         return False
                 else:
                     return False
+                self.received.add(address)
+                return True
+
+            if len(parts) == 3 and parts[0] == "-ha" and parts[1].isdigit() and parts[2] == "index":
+                input_index = int(parts[1])
+                if input_index not in self.input_headamps:
+                    return False
+                if (isinstance(value, bool) or not isinstance(value, (int, float))
+                        or not math.isfinite(float(value)) or float(value) != int(value)
+                        or not -1 <= int(value) <= 127):
+                    return False
+                self.input_headamps[input_index] = int(value)
                 self.received.add(address)
                 return True
 
