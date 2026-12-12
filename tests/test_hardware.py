@@ -274,13 +274,36 @@ def test_hardware_monitor_decodes_normalized_processing_values_from_real_desk_lo
     assert state.strip_nodes["/ch/23/dyn/attack"] == pytest.approx(36.0)
     assert state.strip_nodes["/ch/23/dyn/release"] == pytest.approx(5.0 + 0.21 * 3995.0)
     assert state.strip_nodes["/ch/23/dyn/knee"] == pytest.approx(1.0)
-    assert state.strip_nodes["/ch/23/dyn/thr"] == pytest.approx(-60.0 + 0.325 * 60.0)
-    assert state.strip_nodes["/ch/23/gate/range"] == pytest.approx(3.0 + 0.6491228342 * 57.0)
+    assert state.strip_nodes["/ch/23/dyn/thr"] == pytest.approx(-40.5)
+    assert state.strip_nodes["/ch/23/gate/range"] == pytest.approx(40.0)
     assert state.strip_nodes["/ch/23/gate/filter/f"] == pytest.approx(
         20.0 * (20000.0 / 20.0) ** 0.565)
     assert state.strip_nodes["/ch/23/preamp/hpf"] == pytest.approx(
         20.0 * (400.0 / 20.0) ** 0.42)
     assert state.strip_nodes["/ch/23/delay/time"] == pytest.approx(0.3)
+    assert monitor.diagnostics.counters["invalid_responses"] == 0
+
+
+@pytest.mark.parametrize(
+    ("address", "normalized", "expected"),
+    (
+        ("/ch/23/dyn/thr", 0.32499998807907104, -40.5),
+        ("/ch/23/dyn/attack", 0.30000001192092896, 36.0),
+        ("/ch/24/gate/thr", 0.612500011920929, -31.0),
+        ("/mtx/01/dyn/thr", 0.550000011920929, -27.0),
+        ("/main/st/dyn/thr", 0.4166666567325592, -35.0),
+    ),
+)
+def test_hardware_monitor_snaps_normalized_stepped_controls(address, normalized, expected):
+    state = ConsoleState()
+    state.mode = "hardware"
+    monitor = HardwareMonitor(state, "192.0.2.10", 10023, "127.0.0.1", 10024)
+    monitor.diagnostics.begin_cycle([address])
+
+    monitor._process_datagram(message(address, normalized).dgram)
+
+    assert state.strip_nodes[address] == pytest.approx(expected)
+    assert address in state.received
     assert monitor.diagnostics.counters["invalid_responses"] == 0
 
 
