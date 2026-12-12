@@ -246,6 +246,7 @@ class ConsoleState:
                                "/-stat/chfaderbank": 0, "/-stat/grpfaderbank": 0, "/-stat/solo": 0,
                                "/-stat/dcaspill": 0,
                                "/-stat/screen/LIB/page": 0, "/-stat/screen/FX/page": 0,
+                               "/-stat/screen/MON/page": 0, "/-stat/userbank": 0,
                                "/-stat/screen/utils": 0, "/-stat/screen/mutegrp": 0}
         self.preferences = {"rta/visibility": 0, "rta/gain": 0.0, "rta/autogain": 0, "rta/source": 0, "rta/pos": 0, "rta/mode": 0, "rta/options": 0, "rta/det": 0, "rta/decay": 0.0, "rta/peakhold": 0}
         self.rta_status = {"rtamodeeq": 0, "rtamodegeq": 0, "rtaeqpre": 0, "rtageqpost": 0, "rtasource": 0}
@@ -458,6 +459,8 @@ class ConsoleState:
                 "/-stat/dcaspill": (0, 8),
                 "/-stat/screen/LIB/page": (0, 3),
                 "/-stat/screen/FX/page": (0, 8),
+                "/-stat/screen/MON/page": (0, 3),
+                "/-stat/userbank": (0, 2),
                 "/-stat/screen/utils": (0, 1),
                 "/-stat/screen/mutegrp": (0, 1),
             }
@@ -983,7 +986,7 @@ class ConsoleState:
                 self.received.add(address)
                 return True
 
-            if (address.startswith(("/-show/", "/-showfile/", "/-action/")) or
+            if (address.startswith(("/-usb/", "/-show/", "/-showfile/", "/-action/")) or
                     (address.startswith("/-prefs/") and not address.startswith(("/-prefs/rta/", "/-prefs/card/"))
                      and address not in ("/-prefs/dcamute", "/-prefs/hardmute"))):
                 if isinstance(value, bool) or not isinstance(value, (str, int, float)):
