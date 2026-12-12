@@ -121,3 +121,37 @@ def test_console_surface_status_updates_are_recognised_and_range_checked():
     assert state.update("/-stat/solo", 2) is False
     assert state.update("/-stat/dcaspill", 9) is False
     assert state.update("/-stat/solo", 0.5) is False
+
+
+def test_console_screen_navigation_status_updates_are_range_checked():
+    state = ConsoleState()
+    for address, value in (
+        ("/-stat/screen/LIB/page", 3),
+        ("/-stat/screen/FX/page", 8),
+        ("/-stat/screen/utils", 1),
+        ("/-stat/screen/mutegrp", 0),
+    ):
+        assert state.update(address, value) is True
+        assert state.console_status[address] == value
+        assert address in state.received
+
+    assert state.update("/-stat/screen/LIB/page", 4) is False
+    assert state.update("/-stat/screen/FX/page", 9) is False
+    assert state.update("/-stat/screen/utils", 2) is False
+    assert state.update("/-stat/screen/mutegrp", -1) is False
+
+
+def test_usb_directory_metadata_accepts_empty_string_entries():
+    state = ConsoleState()
+    values = {
+        "/-usb/path": "Root",
+        "/-usb/title": "",
+        "/-usb/dir/dirpos": 256,
+        "/-usb/dir/maxpos": 0,
+        "/-usb/dir/223/name": "",
+        "/-usb/dir/223/type": "",
+    }
+    for address, value in values.items():
+        assert state.update(address, value) is True
+        assert state.misc_nodes[address] == value
+        assert address in state.received
