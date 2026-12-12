@@ -979,8 +979,9 @@ function delayVisual(group){
 }
 function phantomVisual(headamp){
  const known=Boolean(headamp?.phantomKnown),enabled=Boolean(headamp?.phantom);
- const status=!headamp?'NOT MAPPED':!known?'STATE CHECK':enabled?'48V ON':'48V OFF';
- const stateClass=!headamp||!known?'state-warn':enabled?'state-ok':'state-muted';
+ const noPreamp=headamp?.index===-1;
+ const status=!headamp?'NOT MAPPED':noPreamp?'NO PREAMP':!known?'STATE CHECK':enabled?'48V ON':'48V OFF';
+ const stateClass=!headamp?'state-warn':noPreamp?'state-muted':!known?'state-warn':enabled?'state-ok':'state-muted';
  const source=headamp?.source||'Input source unavailable';
  return '<div class="strip-state-row"><span>Phantom power · '+esc(source)+'</span><strong class="'+stateClass+'">'+status+'</strong></div>';
 }
@@ -1041,7 +1042,7 @@ function insertVisual(group,allGroups=[],headamp=null,fxRack=[]){
  const sourceLabel=fxSlot?(String(source)+' · FX'+fxSlot+' '+(fxEffect?.name||'EFFECT')+(fxEffect?.known===false?' · CHECK':'')):source;
  const state=(value,known=true)=>known===false||value===undefined||value===null?'unknown':Boolean(value)?'enabled':'disabled';
  const stages=[
-  {name:'Phantom Power',label:'48V',state:state(headamp?.phantom,headamp?.phantomKnown),detail:headamp?.phantomKnown===false?'State not received':headamp?.phantom?'48V enabled':'48V disabled'},
+  {name:'Phantom Power',label:'48V',state:headamp?.index===-1?'disabled':state(headamp?.phantom,headamp?.phantomKnown),detail:headamp?.index===-1?'No physical preamp assigned':headamp?.phantomKnown===false?'State not received':headamp?.phantom?'48V enabled':'48V disabled'},
   {name:'Delay',label:'Δt',state:state(byName.delay?.on?.value,byName.delay?.on?.known),detail:'Channel delay'},
   {name:'Low Cut',svg:'<path d="M5 31L17 31L23 23L30 10L39 10"/>',state:state(byName.preamp?.hpon?.value,byName.preamp?.hpon?.known),detail:'High-pass filter'},
   {name:'Gate',svg:'<path d="M5 31L5 18L18 18L18 10L39 10"/>',state:state(byName.gate?.on?.value,byName.gate?.on?.known),detail:'Noise gate'},
