@@ -445,6 +445,11 @@ def test_hardware_monitor_accepts_console_surface_status_without_unexpected_diag
         ("/-stat/chfaderbank", 0),
         ("/-stat/chfaderbank", 1),
         ("/-stat/chfaderbank", 2),
+        ("/-stat/chfaderbank", 3),
+        ("/-stat/grpfaderbank", 0),
+        ("/-stat/grpfaderbank", 1),
+        ("/-stat/grpfaderbank", 2),
+        ("/-stat/grpfaderbank", 3),
         ("/-stat/solo", 0),
         ("/-stat/solo", 1),
         ("/-stat/dcaspill", 0),
@@ -452,8 +457,9 @@ def test_hardware_monitor_accepts_console_surface_status_without_unexpected_diag
     ):
         monitor._process_datagram(message(address, value).dgram)
 
-    assert state.console_status["/-stat/chfaderbank"] == 2
+    assert state.console_status["/-stat/chfaderbank"] == 3
+    assert state.console_status["/-stat/grpfaderbank"] == 3
     assert state.console_status["/-stat/solo"] == 1
     assert state.console_status["/-stat/dcaspill"] == 8
     assert monitor.diagnostics.counters["unexpected_addresses"] == 0
-    assert monitor.diagnostics.counters["valid_responses"] == 7
+    assert monitor.diagnostics.counters["valid_responses"] == 11
