@@ -128,6 +128,8 @@ def test_console_screen_navigation_status_updates_are_range_checked():
     for address, value in (
         ("/-stat/screen/LIB/page", 3),
         ("/-stat/screen/FX/page", 8),
+        ("/-stat/screen/MON/page", 3),
+        ("/-stat/userbank", 2),
         ("/-stat/screen/utils", 1),
         ("/-stat/screen/mutegrp", 0),
     ):
@@ -137,6 +139,8 @@ def test_console_screen_navigation_status_updates_are_range_checked():
 
     assert state.update("/-stat/screen/LIB/page", 4) is False
     assert state.update("/-stat/screen/FX/page", 9) is False
+    assert state.update("/-stat/screen/MON/page", 4) is False
+    assert state.update("/-stat/userbank", 3) is False
     assert state.update("/-stat/screen/utils", 2) is False
     assert state.update("/-stat/screen/mutegrp", -1) is False
 
