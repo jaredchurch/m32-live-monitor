@@ -101,3 +101,19 @@ def test_input_headamp_mapping_accepts_console_physical_preamp_indices():
     assert state.update("/-ha/40/index", 35) is False
     assert state.update("/-ha/02/index", 128) is False
     assert state.update("/-ha/03/index", 1.5) is False
+
+
+def test_console_surface_status_updates_are_recognised_and_range_checked():
+    state = ConsoleState()
+
+    assert state.update("/-stat/chfaderbank", 2) is True
+    assert state.console_status["/-stat/chfaderbank"] == 2
+    assert state.update("/-stat/solo", 1) is True
+    assert state.console_status["/-stat/solo"] == 1
+    assert state.update("/-stat/dcaspill", 8) is True
+    assert state.console_status["/-stat/dcaspill"] == 8
+
+    assert state.update("/-stat/chfaderbank", 3) is False
+    assert state.update("/-stat/solo", 2) is False
+    assert state.update("/-stat/dcaspill", 9) is False
+    assert state.update("/-stat/solo", 0.5) is False
