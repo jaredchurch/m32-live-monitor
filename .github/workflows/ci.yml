@@ -22,7 +22,7 @@ jobs:
       - name: Compile
         run: python -m compileall -q m32_monitor tests
       - name: Set up Node.js for browser script validation
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: Check embedded browser JavaScript syntax
