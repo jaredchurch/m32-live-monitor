@@ -233,6 +233,12 @@ class HardwareMonitor:
         if not 0.0 <= normalized <= 1.0:
             return value
 
+        # Headamp gain is sent as a normalized float but stored in dB.
+        # The console range is -12 to +60 dB in 0.5 dB increments.
+        if len(parts) == 3 and parts[0] == "headamp" and parts[1].isdigit() and parts[2] == "gain":
+            decoded = -12.0 + normalized * 72.0
+            return -12.0 + round(decoded / 0.5) * 0.5
+
         # Pan is normalized on the wire; state uses -100 (left) to +100 (right).
         is_main_pan = (len(parts) == 4 and parts[0] in ("ch", "auxin", "fxrtn", "bus", "mtx")
                        and parts[2:] == ["mix", "pan"])
