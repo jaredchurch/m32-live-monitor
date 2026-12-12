@@ -260,7 +260,7 @@ class HardwareMonitor:
             field_name = node_parts[-1]
             spec = schema.get(node, {}).get(field_name)
             if spec:
-                _default, minimum, maximum, _step, kind, _labels = spec
+                _default, minimum, maximum, step, kind, _labels = spec
                 if kind == "float" and minimum is not None and maximum is not None:
                     # Filter/HPF frequencies are logarithmic control ranges.
                     if field_name in ("f", "hpf") and minimum > 0 and maximum > minimum:
@@ -268,12 +268,25 @@ class HardwareMonitor:
                     else:
                         decoded = minimum + normalized * (maximum - minimum)
                     # OSC floats arrive as 32-bit values. Snap stepped controls to
-                    # the desk's declared increment before state validation; otherwise
-                    # harmless float32 noise (for example -40.5000007 dB) fails the
-                    # schema's step check.
+                    # the desk's declared increment before state validation.
                     if step and step > 0:
                         decoded = minimum + round((decoded - minimum) / step) * step
                     return decoded
+
+        # The console reports several global monitor controls as normalized
+        # floats rather than the engineering units retained by ConsoleState.
+        normalized_ranges = {
+            "/config/solo/level": (-90.0, 10.0, 0.625),
+            "/config/talk/A/level": (-90.0, 10.0, 0.625),
+            "/config/talk/B/level": (-90.0, 10.0, 0.625),
+            "/config/solo/dimatt": (-40.0, 0.0, 1.0),
+            "/config/solo/delaytime": (0.3, 500.0, 0.1),
+        }
+        value_range = normalized_ranges.get(address)
+        if value_range:
+            minimum, maximum, step = value_range
+            decoded = minimum + normalized * (maximum - minimum)
+            return minimum + round((decoded - minimum) / step) * step
         return value
 
     @staticmethod
@@ -285,11 +298,11 @@ class HardwareMonitor:
             return None if len(params) == 1 and isinstance(params[0], (bytes, bytearray)) else "meter response must contain one binary blob"
         if not params:
             return "expected at least one OSC argument"
-        if address.endswith("/config/name"):
-            return None if len(params) == 1 and isinstance(params[0], str) else "name response must contain one string"
+        if address.endswith("/config/name") or (address.startswith("/config/dp48/grpname/")):
+            return None if len(params) == 1 and isinstance(params[0], str) else "string response must contain one string"
         if (address.startswith("/fx/") and address.endswith("/par")) or "/insert" in address:
-            valid = all(isinstance(value, (int, float, bool)) for value in params)
-            return None if valid else "FX/insert parameters must be numeric"
+            valid = all(isinstance(value, (int, float, bool, str)) for value in params)
+            return None if valid else "FX/insert parameters must be scalar values"
         valid = len(params) == 1 and isinstance(params[0], (int, float, bool))
         return None if valid else "expected one numeric OSC argument"
     def _process_datagram(self, data, peer=None):
@@ -322,7 +335,7 @@ class HardwareMonitor:
                         self.diagnostics.event("invalid_responses", format_error, message.address,
                                                {"values": repr(message.params), "types": [type(x).__name__ for x in message.params]})
                         continue
-                    value = message.params if message.address.startswith("/fx/") or ("/insert" in message.address and len(message.params) > 1) else message.params[0]
+                    value = message.params if ((message.address.startswith("/fx/") and message.address.endswith("/par")) or ("/insert" in message.address and len(message.params) > 1)) else message.params[0]
                     value = self._decode_osc_parameter_value(message.address, value)
                     if self.state.update(message.address, value):
                         self.diagnostics.received(message.address, value)
