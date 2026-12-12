@@ -241,7 +241,10 @@ class ConsoleState:
         self.meters = {}
         # Console UI status feedback reported by M32-Edit; these are not audio parameters.
         self.console_status = {"/-stat/selidx": 0, "/-stat/screen/screen": 0,
-                               "/-stat/screen/CHAN/page": 0}
+                               "/-stat/screen/CHAN/page": 0,
+                               # Surface navigation/status feedback; not audio parameters.
+                               "/-stat/chfaderbank": 0, "/-stat/solo": 0,
+                               "/-stat/dcaspill": 0}
         self.preferences = {"rta/visibility": 0, "rta/gain": 0.0, "rta/autogain": 0, "rta/source": 0, "rta/pos": 0, "rta/mode": 0, "rta/options": 0, "rta/det": 0, "rta/decay": 0.0, "rta/peakhold": 0}
         self.rta_status = {"rtamodeeq": 0, "rtamodegeq": 0, "rtaeqpre": 0, "rtageqpost": 0, "rtasource": 0}
         # X-Live! recorder status. Defaults describe no mounted SD cards and no session.
@@ -446,9 +449,15 @@ class ConsoleState:
                 self.received.add(address)
                 return True
         if address in self.console_status:
+            status_ranges = {
+                "/-stat/chfaderbank": (0, 2),
+                "/-stat/solo": (0, 1),
+                "/-stat/dcaspill": (0, 8),
+            }
+            minimum, maximum = status_ranges.get(address, (0, 255))
             if (isinstance(value, bool) or not isinstance(value, (int, float))
                     or not math.isfinite(float(value)) or float(value) != int(value)
-                    or not 0 <= int(value) <= 255):
+                    or not minimum <= int(value) <= maximum):
                 return False
             self.console_status[address] = int(value)
             self.received.add(address)
