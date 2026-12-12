@@ -471,6 +471,8 @@ def test_hardware_monitor_accepts_screen_navigation_and_usb_directory_responses(
     responses = (
         ("/-stat/screen/LIB/page", 3),
         ("/-stat/screen/FX/page", 0),
+        ("/-stat/screen/MON/page", 1),
+        ("/-stat/userbank", 2),
         ("/-stat/screen/utils", 1),
         ("/-stat/screen/mutegrp", 0),
         ("/-usb/path", "Root"),
@@ -485,6 +487,8 @@ def test_hardware_monitor_accepts_screen_navigation_and_usb_directory_responses(
 
     assert state.console_status["/-stat/screen/LIB/page"] == 3
     assert state.console_status["/-stat/screen/FX/page"] == 0
+    assert state.console_status["/-stat/screen/MON/page"] == 1
+    assert state.console_status["/-stat/userbank"] == 2
     assert state.misc_nodes["/-usb/dir/223/name"] == ""
     assert state.misc_nodes["/-usb/dir/223/type"] == ""
     assert monitor.diagnostics.counters["invalid_responses"] == 0
