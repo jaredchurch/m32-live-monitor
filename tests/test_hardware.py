@@ -500,3 +500,31 @@ def test_hardware_monitor_accepts_screen_navigation_and_usb_directory_responses(
     assert monitor.diagnostics.counters["invalid_responses"] == 0
     assert monitor.diagnostics.counters["unexpected_addresses"] == 0
     assert monitor.diagnostics.counters["valid_responses"] == len(responses)
+
+    
+@pytest.mark.parametrize(
+    ("address", "value", "valid"),
+    (
+        ("/-stat/aes50/A", "c  b000000", True),
+        ("/-stat/aes50/B", "cb b000000", True),
+        ("/-stat/aes50/B", "c  b000005", False),
+        ("/-stat/aes50/B", "c  b00000", False),
+        ("/-stat/aes50/B", 1, False),
+    ),
+)
+def test_hardware_monitor_accepts_and_stores_aes50_chain_status(address, value, valid):
+    state = ConsoleState()
+    state.mode = "hardware"
+    monitor = HardwareMonitor(state, "192.0.2.10", 10023, "127.0.0.1", 10024)
+
+    monitor._process_datagram(message(address, value).dgram)
+
+    if valid:
+        assert state.get(address) == value
+        assert address in state.received
+        assert monitor.diagnostics.counters["valid_responses"] == 1
+        assert monitor.diagnostics.counters["invalid_responses"] == 0
+    else:
+        assert address not in state.received
+        assert monitor.diagnostics.counters["valid_responses"] == 0
+        assert monitor.diagnostics.counters["invalid_responses"] == 1
