@@ -161,3 +161,14 @@ def test_usb_directory_metadata_accepts_empty_string_entries():
         assert state.update(address, value) is True
         assert state.misc_nodes[address] == value
         assert address in state.received
+
+    
+def test_aes50_chain_status_strings_are_stored_and_readable():
+    state = ConsoleState()
+    for address, value in (
+        ("/-stat/aes50/A", "c  b000000"),
+        ("/-stat/aes50/B", "cb b000000"),
+    ):
+        assert state.update(address, value) is True
+        assert state.get(address) == value
+        assert address in state.received
