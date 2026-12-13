@@ -323,6 +323,14 @@ class HardwareMonitor:
             return None if len(params) == 1 and isinstance(params[0], (bytes, bytearray)) else "meter response must contain one binary blob"
         if not params:
             return "expected at least one OSC argument"
+        if address in ("/-stat/aes50/A", "/-stat/aes50/B"):
+            if len(params) != 1 or not isinstance(params[0], str):
+                return "AES50 chain response must contain one string"
+            value = params[0]
+            valid_chain = (len(value) == 10
+                           and all(character.isalpha() or character == " " for character in value[:4])
+                           and all(character in "01234" for character in value[4:]))
+            return None if valid_chain else "AES50 chain response must contain four device codes and six preamp types"
         if (address.endswith("/config/name") or address.startswith("/config/dp48/grpname/")
                 or address in ("/-usb/path", "/-usb/title")
                 or (address.startswith("/-usb/dir/") and address.endswith(("/name", "/type")))):
